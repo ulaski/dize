@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import SwiftData
 import SwiftUI
 
@@ -8,6 +10,7 @@ struct CollectionView: View {
     }
 
     let listening: Listening
+    let shortcut: () -> Shortcut
     @Environment(\.modelContext) private var context
     @Query(sort: \SavedLine.lastSavedAt, order: .reverse) private var lines: [SavedLine]
     @State private var search = ""
@@ -26,7 +29,7 @@ struct CollectionView: View {
     var body: some View {
         Group {
             if lines.isEmpty {
-                CollectionEmptyView(status: listening.status)
+                CollectionEmptyView(status: listening.status, shortcut: shortcut())
             } else if shown.isEmpty {
                 ContentUnavailableView.search(text: search)
             } else {
@@ -169,6 +172,7 @@ private struct NoteEditor: View {
 
 struct CollectionEmptyView: View {
     let status: Listening.Status
+    let shortcut: Shortcut
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -180,9 +184,9 @@ struct CollectionEmptyView: View {
                 .padding(.bottom, 6)
             Text("While a song is playing in Spotify:").foregroundStyle(.secondary)
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                GridRow { HStack(spacing: 4) { KeyCap("⌃"); KeyCap("⌥"); KeyCap("L") }; Text("Hold to see the lyrics, let go to hide them.\nTap to keep them on screen, then drag them anywhere, even onto the notch.") }
-                GridRow { KeyCap("J"); Text("Go back a line while the lyrics are open.") }
-                GridRow { KeyCap("K"); Text("Underline the selected line, press again to undo.\nLines next to each other become one passage.") }
+                GridRow { HStack(spacing: 4) { ForEach(shortcut.caps, id: \.self) { KeyCap($0) } }; Text("Hold to see the lyrics, let go to hide them.\nTap to keep them on screen, then drag them anywhere, even onto the notch.") }
+                GridRow { KeyCap(Shortcut.name(of: Shortcut.previousLine)); Text("Go back a line while the lyrics are open.") }
+                GridRow { KeyCap(Shortcut.name(of: Shortcut.underline)); Text("Underline the selected line, press again to undo.\nLines next to each other become one passage.") }
             }
             if status == .needsPermission {
                 VStack(alignment: .leading, spacing: 8) {

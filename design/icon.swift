@@ -1,4 +1,5 @@
-// Generates the Dize icon as vectors: swift design/ikon.swift <project folder> [preview.png]
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Generates the Dize icon as vectors: swift design/icon.swift <project folder> [preview.png]
 import AppKit
 
 typealias Point = (x: Double, y: Double)
@@ -95,16 +96,16 @@ func write(_ text: String, _ path: String) throws {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try text.write(to: url, atomically: true, encoding: .utf8)
 }
-try write(svg(waveShape, size: size, fill: "#FFFAF0"), "Dize/AppIcon.icon/Assets/dalga.svg")
-try write(svg(underlineShape, size: size, fill: "#FAB833"), "Dize/AppIcon.icon/Assets/cizgi.svg")
+try write(svg(waveShape, size: size, fill: "#FFFAF0"), "Dize/AppIcon.icon/Assets/wave.svg")
+try write(svg(underlineShape, size: size, fill: "#FAB833"), "Dize/AppIcon.icon/Assets/underline.svg")
 try write("""
 {
   "fill" : { "linear-gradient" : [ "srgb:0.05100,0.10200,0.26700,1.00000", "srgb:0.02000,0.04300,0.13300,1.00000" ] },
   "groups" : [
     {
       "layers" : [
-        { "glass" : false, "image-name" : "dalga.svg", "name" : "Dalga" },
-        { "glass" : false, "image-name" : "cizgi.svg", "name" : "Alt çizgi" }
+        { "glass" : false, "image-name" : "wave.svg", "name" : "Wave" },
+        { "glass" : false, "image-name" : "underline.svg", "name" : "Underline" }
       ],
       "shadow" : { "kind" : "none", "opacity" : 0 },
       "specular" : false,

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Foundation
 import Observation
 
@@ -9,6 +11,7 @@ final class PeekModel {
     var isPinned = false
     /// The lyrics live in the notch instead of floating freely.
     var isInNotch = false
+    var shortcut = Shortcut.standard
     /// Only one line is visible, so the line you see is the line you underline.
     var isCompact = false
 

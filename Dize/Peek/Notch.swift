@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import AppKit
 import SwiftUI
 
@@ -19,9 +21,16 @@ final class NotchState {
     var isHovering = false
     /// The mouse is over the lyrics: fade so that whatever is underneath can be seen and clicked.
     var isFaded = false
+    /// Out of the way of a system indicator in the same spot.
+    fileprivate(set) var isAside = false
     var encounter: EncounterCard?
 
     static let lineFont: CGFloat = 18
+
+    #if DEBUG
+    /// For drawing the notch in a picture instead of on the screen.
+    func preview(_ stage: NotchStage) { self.stage = stage }
+    #endif
 
     func shapeSize(isReady: Bool) -> CGSize {
         switch stage {
@@ -50,6 +59,7 @@ final class NotchPresenter {
     var onDrag: (_ ended: Bool) -> Void = { _ in }
     var onClick: () -> Void = {}
     private let model: PeekModel
+    private var returning: Task<Void, Never>?
 
     static let canvas = NSSize(width: 720, height: 420)
 
@@ -88,6 +98,16 @@ final class NotchPresenter {
         }
         if showsHandle != handle.isVisible {
             if showsHandle { handle.orderFrontRegardless() } else { handle.orderOut(nil) }
+        }
+    }
+
+    /// Makes room for the volume indicator, which shows up under the notch too.
+    func stepAside(for duration: TimeInterval = 2) {
+        state.isAside = true
+        returning?.cancel()
+        returning = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(duration))
+            if !Task.isCancelled { self?.state.isAside = false }
         }
     }
 
@@ -183,10 +203,11 @@ struct NotchView: View {
             }
             .shadow(color: .black.opacity(isOpen ? 0.35 : 0), radius: 14, y: 6)
             // Without a physical notch there is nothing for the closed shape to hide behind.
-            .opacity(!isOpen && !notch.isPhysical ? 0 : notch.isFaded ? 0.12 : notch.stage == .target ? 0.7 : 1)
+            .opacity(!isOpen && !notch.isPhysical || notch.isAside && notch.stage != .expanded ? 0 : notch.isFaded ? 0.12 : notch.stage == .target ? 0.7 : 1)
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: notch.stage)
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: size)
             .animation(.easeOut(duration: 0.15), value: notch.isFaded)
+            .animation(.easeOut(duration: notch.isAside ? 0.1 : 0.3), value: notch.isAside)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .environment(\.colorScheme, .dark)
     }

@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ already has a job while the lyrics are open. Choose another key.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sözler açıkken zaten kullanılıyor. Başka bir tuş seç."
+          }
+        }
+      }
+    },
+    "%@ is in use by another app": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ başka bir uygulamada kullanılıyor"
+          }
+        }
+      }
+    },
     "%lld lines underlined": {
       "localizations": {
         "tr": {
@@ -37,6 +57,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vazgeç"
+          }
+        }
+      }
+    },
+    "Change Shortcut…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayolu Değiştir…"
           }
         }
       }
@@ -141,6 +171,26 @@
         }
       }
     },
+    "Done": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitti"
+          }
+        }
+      }
+    },
+    "Done. Hold %@ to see the lyrics.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamam. Sözleri görmek için %@ basılı tut."
+          }
+        }
+      }
+    },
     "Drag to move · Click to close": {
       "localizations": {
         "tr": {
@@ -181,22 +231,32 @@
         }
       }
     },
+    "Hold %@ for lyrics": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözler için %@ basılı tut"
+          }
+        }
+      }
+    },
+    "Hold at least two of ⌃ ⌥ ⇧ ⌘ and press another key.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃ ⌥ ⇧ ⌘ tuşlarından en az ikisini basılı tut ve başka bir tuşa bas."
+          }
+        }
+      }
+    },
     "Hold to see the lyrics, let go to hide them.\nTap to keep them on screen, then drag them anywhere, even onto the notch.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Basılı tut, sözler görünsün. Bırakınca kaybolur.\nKısa basarsan ekranda kalır; istediğin yere, notch’a bile sürükle."
-          }
-        }
-      }
-    },
-    "Hold ⌃⌥L for lyrics": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sözler için ⌃⌥L basılı tut"
           }
         }
       }
@@ -331,6 +391,16 @@
         }
       }
     },
+    "Press a new shortcut": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni kısayola bas"
+          }
+        }
+      }
+    },
     "Quit Dize": {
       "localizations": {
         "tr": {
@@ -351,12 +421,32 @@
         }
       }
     },
+    "Reset to %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Kısayoluna Dön"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Shortcut": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kısayol"
           }
         }
       }
@@ -577,16 +667,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "geri al"
-          }
-        }
-      }
-    },
-    "⌃⌥L is in use by another app": {
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "⌃⌥L başka bir uygulamada kullanılıyor"
           }
         }
       }

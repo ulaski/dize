@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import AppKit
 import Carbon
 import SwiftData
@@ -264,6 +266,44 @@ struct EncounterTests {
     }
 }
 
+@MainActor
+struct ShortcutTests {
+    @Test func knowsWhatIsUsable() {
+        #expect(Shortcut.standard.problem == nil && Shortcut.standard.label == "⌃⌥L")
+        #expect(Shortcut(keyCode: kVK_ANSI_C, modifiers: .command).problem == .needsModifiers)
+        #expect(Shortcut(keyCode: kVK_ANSI_K, modifiers: [.control, .option]).problem == .reserved)
+        #expect(Shortcut(keyCode: kVK_Space, modifiers: [.command, .shift]).caps == ["⇧", "⌘", "Space"])
+        #expect(Shortcut.standard.carbonModifiers == UInt32(controlKey | optionKey))
+    }
+
+    @Test func survivesBadSettings() throws {
+        let defaults = try #require(UserDefaults(suiteName: "app.dize.DizeTests.shortcut"))
+        defer { defaults.removePersistentDomain(forName: "app.dize.DizeTests.shortcut") }
+        #expect(Shortcut(in: defaults) == nil)
+        let saved = Shortcut(keyCode: kVK_ANSI_Y, modifiers: [.option, .command])
+        saved.save(in: defaults)
+        #expect(Shortcut(in: defaults) == saved)
+        defaults.set([kVK_ANSI_C, Int(NSEvent.ModifierFlags.command.rawValue)], forKey: "shortcut")
+        #expect(Shortcut(in: defaults) == nil)
+    }
+
+    @Test func recorderAppliesOnlyGoodShortcuts() {
+        var applied: [String] = [], isTaken = false
+        let recorder = ShortcutRecorder { applied.append($0.label); return !isTaken }
+        recorder.hold(.command)
+        recorder.press(kVK_ANSI_C)
+        #expect(applied.isEmpty && recorder.message == nil)
+        recorder.hold([.control, .option, .capsLock])
+        recorder.press(kVK_ANSI_J)
+        #expect(applied.isEmpty && recorder.message?.hasPrefix("J already") == true)
+        recorder.press(kVK_ANSI_Y)
+        #expect(applied == ["⌃⌥Y"] && recorder.succeeded)
+        isTaken = true
+        recorder.press(kVK_ANSI_U)
+        #expect(!recorder.succeeded && recorder.message == "⌃⌥U is in use by another app")
+    }
+}
+
 /// English is the main language, Turkish the second. Tests run with `-testLanguage en`.
 struct LanguageTests {
     @Test func englishIsTheMainLanguage() throws {
@@ -346,6 +386,30 @@ struct HotKeyTests {
             windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
         panel.sendEvent(event)
         try await Task.sleep(for: .milliseconds(40))
+    }
+
+    @Test func shortcutCanBeChanged() async throws {
+        let peek = try makePeek { true }
+        let old = HotKey.nextID
+        #expect(peek.start())
+        defer { peek.stop() }
+        let new = HotKey.nextID
+        #expect(peek.setShortcut(Shortcut(keyCode: kVK_F9, modifiers: [.control, .shift])))
+        send(kEventHotKeyPressed, id: old)
+        #expect(!peek.isShowing)
+        send(kEventHotKeyPressed, id: new)
+        #expect(peek.isShowing)
+        send(kEventHotKeyPressed, id: new + 2)  // K, now with the new modifiers.
+        #expect(peek.model.feedback == "Underlined")
+        send(kEventHotKeyReleased, id: new)
+        #expect(Shortcut(in: defaults)?.label == "⌃⇧F9")
+
+        peek.setPinned(false)
+        let paused = HotKey.nextID
+        peek.resumeShortcut()
+        peek.pauseShortcut()
+        send(kEventHotKeyPressed, id: paused)
+        #expect(!peek.isShowing)
     }
 
     @Test func tapHoldAndTapInNotch() async throws {
@@ -442,6 +506,19 @@ struct HotKeyTests {
         try await click(.leftMouseDown, peek.notch.handle, at: NSPoint(x: notch.midX, y: notch.midY))
         try await click(.leftMouseUp, peek.notch.handle, at: NSPoint(x: notch.midX, y: notch.midY))
         #expect(!peek.model.isPinned && state.stage == .closed)
+    }
+
+    @Test func notchMakesRoomForTheVolumeIndicator() async throws {
+        let peek = try makePeek(inNotch: true) { true }
+        peek.setPinned(true)
+        defer { peek.stop() }
+        peek.notch.stepAside(for: 0.4)
+        try await Task.sleep(for: .milliseconds(250))
+        peek.notch.stepAside(for: 0.4)  // Still turning it up.
+        try await Task.sleep(for: .milliseconds(250))
+        #expect(peek.notch.state.isAside && peek.notch.state.stage == .line)
+        try await Task.sleep(for: .milliseconds(350))
+        #expect(!peek.notch.state.isAside)
     }
 
     @Test func messagesLeaveTheNotch() async throws {
@@ -582,12 +659,109 @@ struct Snapshots {
         let missing = PeekModel(listening: .preview(track: song, lyrics: nil, status: .noSyncedLyrics, position: 0), store: store)
         try write(PeekView(model: missing).background(.indigo.gradient), "peek-missing", 740, 440)
 
-        try write(CollectionEmptyView(status: .needsPermission), "empty", 720, 520)
+        try write(ShortcutView(model: peek, recorder: ShortcutRecorder { _ in true }) {}, "shortcut", 380, 260)
+        try write(CollectionEmptyView(status: .needsPermission, shortcut: .standard), "empty", 720, 520)
         store.passages(trackURI: song.uri).first?.note = "Gece yürürken takıldım buna."
         _ = try Underlines(store: store, track: Track(uri: "spotify:track:2", title: "Başka", artist: "Öteki", album: "", duration: 100)).toggle(0, in: lyrics)
-        let collection = CollectionView(listening: peek.listening).modelContainer(store.container)
+        let collection = CollectionView(listening: peek.listening) { .standard }.modelContainer(store.container)
         try write(collection, "collection", 720, 420)
         try write(collection.environment(\.colorScheme, .dark), "collection-dark", 720, 420, dark: true)
+    }
+
+    /// The pictures in the README: made-up songs, the app's own views.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] != nil))
+    func renderReadme() async throws {
+        func cover(_ colors: [NSColor], _ angle: CGFloat) -> NSImage {
+            NSImage(size: NSSize(width: 88, height: 88), flipped: false) { rect in
+                NSGradient(colors: colors)!.draw(in: rect, angle: angle)
+                return true
+            }
+        }
+        let store = try LineStore(inMemory: true)
+        let songs: [(String, String, [String], Int, String, NSImage)] = [
+            ("Harbor Lights On", "Paper Rooms", ["and someone hums a song I know", "so I could feel the evening go"], 5, "", cover([.systemTeal, .systemIndigo, .systemOrange], 35)),
+            ("Second Floor", "Mina Vale", ["we moved the table to the window"], 1, "The first week in the new flat.", cover([.systemPink, .systemPurple], 70)),
+            ("Slow Tram", "Nine Winters", ["your stop was three before the end"], 2, "", cover([.systemYellow, .systemGreen, .systemTeal], 120)),
+        ]
+        for (index, (title, artist, lines, count, note, image)) in songs.enumerated() {
+            let url = URL.temporaryDirectory.appending(path: "dize-cover-\(index).png")
+            try NSBitmapImageRep(data: try #require(image.tiffRepresentation))?.representation(using: .png, properties: [:])?.write(to: url)
+            let track = Track(uri: "demo:\(index)", title: title, artist: artist, album: "", duration: 200, artworkURL: url)
+            let line = store.insert(track: track, date: Calendar.current.date(byAdding: .day, value: -index * 9, to: .now)!)
+            (line.text, line.count, line.note) = (lines.joined(separator: "\n"), count, note)
+        }
+        try store.save()
+        let listening = Listening.preview(track: song, lyrics: nil, status: .ready, position: 0)
+        let window = NSHostingView(rootView: CollectionView(listening: listening) { .standard }.modelContainer(store.container)
+            .background(.white).clipShape(.rect(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.black.opacity(0.12)))
+            .environment(\.colorScheme, .light).padding(1))
+        try await show(window, 720, 420) {
+            try await Task.sleep(for: .seconds(1.2))
+            try save(window, "readme-collection")
+        }
+
+        let words = "[00:08.00] the harbor lights are coming on\n[00:10.20] and someone hums a song I know\n[00:12.60] I left my coat beside the water\n[00:15.00] so I could feel the evening go\n[00:17.40] stay a little, stay a little\n[00:20.00] the boats are not in any hurry"
+        let lyrics = try #require(SyncedLyrics(lrc: words)), first = songs[0]
+        let track = Track(uri: "demo:0", title: first.0, artist: first.1, album: "", duration: 200, artworkURL: URL.temporaryDirectory.appending(path: "dize-cover-0.png"))
+        let palette = ArtworkPalette(image: try #require(first.5.cgImage(forProposedRect: nil, context: nil, hints: nil)))
+        let model = PeekModel(listening: .preview(track: track, lyrics: lyrics, status: .ready, position: 8.6, palette: palette, isPlaying: true), store: try LineStore(inMemory: true))
+        let state = NotchState()
+        state.lineWidth = NotchState.lineWidth(for: lyrics)
+        model.begin()
+        let stage = NSHostingView(rootView: DemoDesktop { NotchView(model: model, notch: state) })
+        var steps: [(Double, () -> Void)] = [
+            (0.6, { model.isCompact = true; state.preview(.line) }), (2.9, { model.toggleSelected() }),
+            (5.2, { model.isCompact = false; state.preview(.expanded) }), (6.6, { model.toggleSelected() }),
+            (9.2, { model.isCompact = true; state.preview(.line) }), (10.6, { state.preview(.closed) }),
+        ]
+        try await show(stage, 720, 350) {
+            try await Task.sleep(for: .seconds(0.8))
+            model.listening.restartPreview(at: 8.6)
+            let start = Date.now
+            var times: [String] = []
+            while Date.now.timeIntervalSince(start) < 11.6 {
+                let now = Date.now.timeIntervalSince(start)
+                while let next = steps.first, next.0 <= now { next.1(); steps.removeFirst() }
+                model.tick()
+                try await Task.sleep(for: .milliseconds(40))
+                times.append(String(format: "%.3f", Date.now.timeIntervalSince(start)))
+                try save(stage, String(format: "demo-%03d", times.count))
+            }
+            try times.joined(separator: "\n").write(toFile: ProcessInfo.processInfo.environment["SNAPSHOT_DIR"]! + "/demo-times.txt", atomically: true, encoding: .utf8)
+        }
+    }
+
+    private func show(_ view: NSView, _ width: CGFloat, _ height: CGFloat, while work: () async throws -> Void) async throws {
+        view.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        let window = NSWindow(contentRect: view.frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        (window.isOpaque, window.backgroundColor) = (false, .clear)
+        window.contentView = view
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        try await work()
+    }
+
+    private struct DemoDesktop<Notch: View>: View {
+        @ViewBuilder let notch: Notch
+
+        var body: some View {
+            ZStack(alignment: .top) {
+                LinearGradient(colors: [Color(red: 0.36, green: 0.45, blue: 0.6), Color(red: 0.8, green: 0.66, blue: 0.62)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                HStack(spacing: 16) {
+                    Image(systemName: "apple.logo")
+                    Text(verbatim: "Finder").bold()
+                    Text(verbatim: "File")
+                    Text(verbatim: "Edit")
+                    Spacer()
+                    Image(systemName: "wifi")
+                    Image(systemName: "battery.75percent")
+                    Text(verbatim: "21:04")
+                }
+                .font(.system(size: 13, weight: .medium)).foregroundStyle(.white).padding(.horizontal, 18).frame(height: 38)
+                notch
+            }
+        }
     }
 
     /// Writes the notch in every state, and frame by frame how it grows.

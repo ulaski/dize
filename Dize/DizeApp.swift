@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import ServiceManagement
 import SwiftData
 import SwiftUI
@@ -23,9 +25,9 @@ private struct MenuContent: View {
             Divider()
         }
         if delegate.hotKeyFailed {
-            Text("⌃⌥L is in use by another app")
+            Text("\(delegate.shortcut.label) is in use by another app")
         } else {
-            Text("Hold ⌃⌥L for lyrics")
+            Text("Hold \(delegate.shortcut.label) for lyrics")
         }
         Button("Open Collection") { delegate.showCollection() }
         Button("Export as Markdown…") { delegate.exportMarkdown() }
@@ -34,6 +36,7 @@ private struct MenuContent: View {
             Toggle("Keep Lyrics on Screen", isOn: Binding(get: { peek.model.isPinned }, set: { peek.setPinned($0) }))
             Toggle("Show Lyrics in the Notch", isOn: Binding(get: { peek.model.isInNotch }, set: { peek.setInNotch($0) }))
         }
+        Button("Change Shortcut…") { delegate.showShortcut() }
         Toggle("Show Underlined Lines When They Come Up", isOn: Binding(get: { delegate.showsEncounters }, set: { delegate.showsEncounters = $0 }))
         Toggle("Open at Login", isOn: Binding(get: { delegate.startsAtLogin }, set: { delegate.setStartsAtLogin($0) }))
         Divider()
@@ -42,7 +45,7 @@ private struct MenuContent: View {
 }
 
 @Observable
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let listening = Listening()
     private(set) var hotKeyFailed = false
     @ObservationIgnored private var store: LineStore?
@@ -56,6 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @ObservationIgnored private var encounters: EncounterController?
     @ObservationIgnored private var window: NSWindow?
+    @ObservationIgnored private var shortcutWindow: NSWindow?
+
+    var shortcut: Shortcut { peek?.model.shortcut ?? .standard }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Tests run inside the app; keep them away from the real collection and shortcut.
@@ -103,7 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showCollection() {
         guard let store else { return }
         if window == nil {
-            let host = NSHostingController(rootView: CollectionView(listening: listening).modelContainer(store.container))
+            let host = NSHostingController(rootView: CollectionView(listening: listening) { [weak self] in self?.shortcut ?? .standard }.modelContainer(store.container))
             host.sceneBridgingOptions = .all
             let window = NSWindow(contentViewController: host)
             window.setContentSize(NSSize(width: 720, height: 620))
@@ -111,13 +117,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Open on the desktop you are on, not on the one where it was last open.
             window.collectionBehavior = .moveToActiveSpace
             window.center()
-            window.setFrameAutosaveName("Koleksiyon")
+            window.setFrameAutosaveName("Collection")
             self.window = window
         }
         // Bring the window here first: activating first could jump to the desktop it was left on.
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
     }
+
+    func showShortcut() {
+        guard let peek else { return }
+        shortcutWindow?.close()
+        let recorder = ShortcutRecorder { [weak self] shortcut in
+            let isSet = peek.setShortcut(shortcut)
+            self?.hotKeyFailed = false
+            // Setting it also turned it on; stay quiet until this window is done.
+            peek.pauseShortcut()
+            return isSet
+        }
+        let window = NSWindow(contentViewController: NSHostingController(
+            rootView: ShortcutView(model: peek.model, recorder: recorder) { [weak self] in self?.shortcutWindow?.close() }))
+        window.title = String(localized: "Shortcut")
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior = .moveToActiveSpace
+        window.delegate = self
+        window.center()
+        shortcutWindow = window
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) { peek?.pauseShortcut() }
+
+    /// Also covers closing the window.
+    func windowDidResignKey(_ notification: Notification) { hotKeyFailed = peek?.resumeShortcut() == false }
 
     func exportMarkdown() {
         guard let store else { return }

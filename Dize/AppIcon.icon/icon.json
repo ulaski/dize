@@ -3,8 +3,8 @@
   "groups" : [
     {
       "layers" : [
-        { "glass" : false, "image-name" : "dalga.svg", "name" : "Dalga" },
-        { "glass" : false, "image-name" : "cizgi.svg", "name" : "Alt çizgi" }
+        { "glass" : false, "image-name" : "wave.svg", "name" : "Wave" },
+        { "glass" : false, "image-name" : "underline.svg", "name" : "Underline" }
       ],
       "shadow" : { "kind" : "none", "opacity" : 0 },
       "specular" : false,

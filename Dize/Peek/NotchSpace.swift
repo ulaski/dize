@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import AppKit
 
 /// A layer of its own just above the desktops. A window that joins every desktop still vanishes for

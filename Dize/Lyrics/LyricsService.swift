@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import Foundation
 
 nonisolated enum LyricsResult: Codable, Equatable, Sendable {
@@ -8,6 +10,12 @@ nonisolated enum LyricsResult: Codable, Equatable, Sendable {
 
 /// Finds lyrics on LRCLIB and keeps what it finds on disk.
 actor LyricsService {
+    /// LRCLIB asks clients to say who they are and where to find them.
+    private static let userAgent: String = {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        return "Dize/\(version) (https://github.com/ulaski/dize)"
+    }()
+
     struct Record: Decodable, Sendable {
         var duration: Double?
         var instrumental: Bool?
@@ -59,7 +67,7 @@ actor LyricsService {
         components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         components.percentEncodedQuery = components.percentEncodedQuery?.replacing("+", with: "%2B")
         var request = URLRequest(url: components.url!, timeoutInterval: 12)
-        request.setValue("Dize/0.1 (macOS)", forHTTPHeaderField: "User-Agent")
+        request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 404 { return nil }

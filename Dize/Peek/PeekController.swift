@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import AppKit
 import Carbon
 import SwiftUI
 
-/// Shows the lyrics while ⌃⌥L is held and hides them on release. A tap keeps them on screen, a
+/// Shows the lyrics while the shortcut (⌃⌥L unless changed) is held and hides them on release. A tap keeps them on screen, a
 /// second tap closes them. The key decides how much is shown, dragging decides where: the lyrics
 /// either float freely or live in the notch. The panels never take focus.
 final class PeekController {
@@ -12,7 +14,7 @@ final class PeekController {
     let notch: NotchPresenter
     /// Messages such as "Nothing is playing" leave the notch after this long.
     var messageLifetime: TimeInterval = 4
-    private let isStillHeld: () -> Bool
+    private let isStillHeld: (() -> Bool)?
     private let mouseLocation: () -> NSPoint
     private let defaults: UserDefaults
     /// Where inside the panel the mouse grabbed it.
@@ -22,6 +24,7 @@ final class PeekController {
     private var statusSince = Date.distantPast
     private var measuredLyrics: String?
     private var holdKey: HotKey?
+    private var volume: VolumeWatcher?
     private var actionKeys: [HotKey] = []
     private var loop: Task<Void, Never>?
     private var pressedAt: Date?
@@ -44,13 +47,14 @@ final class PeekController {
 
     init(model: PeekModel, defaults: UserDefaults = .standard,
          mouseLocation: @escaping () -> NSPoint = { NSEvent.mouseLocation },
-         isStillHeld: @escaping () -> Bool = { NSEvent.modifierFlags.contains([.control, .option]) }) {
+         isStillHeld: (() -> Bool)? = nil) {
         self.model = model
         self.defaults = defaults
         self.mouseLocation = mouseLocation
         self.isStillHeld = isStillHeld
         notch = NotchPresenter(model: model)
         model.isInNotch = defaults.bool(forKey: Self.notchKey)
+        model.shortcut = Shortcut(in: defaults) ?? .standard
         notch.onDrag = { [weak self] in self?.drag(ended: $0) }
         notch.onClick = { [weak self] in self?.setPinned(false) }
     }
@@ -59,10 +63,37 @@ final class PeekController {
 
     /// Returns `false` if the shortcut could not be registered.
     func start() -> Bool {
-        holdKey = HotKey(keyCode: kVK_ANSI_L) { [weak self] phase in
+        notch.prepare()
+        volume = VolumeWatcher { [weak self] in self?.notch.stepAside() }
+        return resumeShortcut()
+    }
+
+    /// Returns `false` and keeps the old shortcut if the new one could not be registered.
+    func setShortcut(_ shortcut: Shortcut) -> Bool {
+        let old = model.shortcut
+        model.shortcut = shortcut
+        guard resumeShortcut() else {
+            model.shortcut = old
+            _ = resumeShortcut()
+            return false
+        }
+        shortcut.save(in: defaults)
+        if !actionKeys.isEmpty { registerActionKeys() }
+        return true
+    }
+
+    /// While a new shortcut is being recorded, pressing the old one must not open the lyrics.
+    func pauseShortcut() {
+        holdKey?.unregister()
+        holdKey = nil
+    }
+
+    @discardableResult
+    func resumeShortcut() -> Bool {
+        pauseShortcut()
+        holdKey = HotKey(keyCode: model.shortcut.keyCode, modifiers: model.shortcut.carbonModifiers) { [weak self] phase in
             phase == .pressed ? self?.press() : self?.release()
         }
-        notch.prepare()
         return holdKey != nil
     }
 
@@ -145,11 +176,7 @@ final class PeekController {
             return
         }
         guard loop == nil else { return }
-        // J and K are taken only while the lyrics are open; otherwise they are left to other apps.
-        actionKeys = [
-            HotKey(keyCode: kVK_ANSI_J) { [weak self] in if $0 == .pressed { self?.model.selectPrevious() } },
-            HotKey(keyCode: kVK_ANSI_K) { [weak self] in if $0 == .pressed { self?.model.toggleSelected() } },
-        ].compactMap(\.self)
+        registerActionKeys()
         loop = Task { [weak self] in
             while !Task.isCancelled, let self {
                 self.step()
@@ -158,11 +185,21 @@ final class PeekController {
         }
     }
 
+    /// J and K are taken only while the lyrics are open; otherwise they are left to other apps.
+    private func registerActionKeys() {
+        actionKeys.forEach { $0.unregister() }
+        let modifiers = model.shortcut.carbonModifiers
+        actionKeys = [
+            HotKey(keyCode: Shortcut.previousLine, modifiers: modifiers) { [weak self] in if $0 == .pressed { self?.model.selectPrevious() } },
+            HotKey(keyCode: Shortcut.underline, modifiers: modifiers) { [weak self] in if $0 == .pressed { self?.model.toggleSelected() } },
+        ].compactMap(\.self)
+    }
+
     private func step() {
         if let pressedAt {
             let held = Date.now.timeIntervalSince(pressedAt)
             // If the release event is missed, don't leave the panel stuck on screen.
-            if held > Self.tapLimit + 0.05, !isStillHeld() { return release() }
+            if held > Self.tapLimit + 0.05, !(isStillHeld?() ?? NSEvent.modifierFlags.contains(model.shortcut.modifiers)) { return release() }
             if held > Self.tapLimit, !model.isInNotch, !panel.isVisible { showPeek() }
         }
         // Refresh the position now and then to catch scrubbing within the song.
@@ -212,7 +249,7 @@ final class PeekController {
 
     // MARK: - Position of the free panel
 
-    private static let positionKey = "köşedeki sözlerin yeri"
+    private static let positionKey = "panelPosition"
     private static let notchKey = "lyricsInNotch"
 
     private func showPinnedPanel() {

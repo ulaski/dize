@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import AppKit
 import Observation
 import OSLog
@@ -125,10 +127,15 @@ final class Listening {
     }
 
     #if DEBUG
-    static func preview(track: Track, lyrics: SyncedLyrics?, status: Status, position: TimeInterval, palette: ArtworkPalette? = nil) -> Listening {
+    func restartPreview(at position: TimeInterval) {
+        snapshot = track.map { PlaybackSnapshot(track: $0, position: position, isPlaying: true, capturedAt: .now) }
+    }
+
+    static func preview(track: Track, lyrics: SyncedLyrics?, status: Status, position: TimeInterval, palette: ArtworkPalette? = nil,
+                        isPlaying: Bool = false) -> Listening {
         let listening = Listening(player: nil)  // Keep tests away from the real Spotify.
         (listening.track, listening.lyrics, listening.status, listening.palette) = (track, lyrics, status, palette)
-        listening.snapshot = PlaybackSnapshot(track: track, position: position, isPlaying: false, capturedAt: .now)
+        listening.snapshot = PlaybackSnapshot(track: track, position: position, isPlaying: isPlaying, capturedAt: .now)
         return listening
     }
     #endif

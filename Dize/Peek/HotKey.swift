@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import AppKit
 import Carbon
 
@@ -5,8 +7,6 @@ import Carbon
 /// and does not need the Accessibility permission.
 final class HotKey {
     enum Phase { case pressed, released }
-
-    static let controlOption = UInt32(controlKey | optionKey)
 
     private static var handlers: [UInt32: (Phase) -> Void] = [:]
     private(set) static var nextID: UInt32 = 1
@@ -16,7 +16,7 @@ final class HotKey {
     private var reference: EventHotKeyRef?
 
     /// Returns `nil` if another app holds the shortcut.
-    init?(keyCode: Int, modifiers: UInt32 = HotKey.controlOption, handler: @escaping (Phase) -> Void) {
+    init?(keyCode: Int, modifiers: UInt32, handler: @escaping (Phase) -> Void) {
         Self.installIfNeeded()
         id = Self.nextID
         Self.nextID += 1

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 import SwiftUI
 
 /// A slightly curved line, as if drawn with a pen.
@@ -68,8 +70,8 @@ struct PeekFooter: View {
                 Text(feedback).foregroundStyle(Color.pen)
             } else if model.listening.status == .ready {
                 HStack(spacing: 6) {
-                    KeyCap("J"); Text("previous line")
-                    KeyCap("K").padding(.leading, 8); Text(model.selectedIsSaved ? "undo" : "underline")
+                    KeyCap(Shortcut.name(of: Shortcut.previousLine)); Text("previous line")
+                    KeyCap(Shortcut.name(of: Shortcut.underline)).padding(.leading, 8); Text(model.selectedIsSaved ? "undo" : "underline")
                 }
                 .fixedSize()
             }
