@@ -1,0 +1,175 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		D10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					D10000000000000000000010 = { CreatedOnToolsVersion = 27.3; };
+					D10000000000000000000020 = { CreatedOnToolsVersion = 27.3; TestTargetID = D10000000000000000000010; };
+				};
+			};
+			buildConfigurationList = D10000000000000000000030;
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (tr, Base);
+			mainGroup = D10000000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D10000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (D10000000000000000000010, D10000000000000000000020);
+		};
+		D10000000000000000000002 = {
+			isa = PBXGroup;
+			children = (D10000000000000000000004, D10000000000000000000005, D10000000000000000000003);
+			sourceTree = "<group>";
+		};
+		D10000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (D10000000000000000000011, D10000000000000000000021);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000004 /* Dize */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Dize; sourceTree = "<group>"; };
+		D10000000000000000000005 /* DizeTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DizeTests; sourceTree = "<group>"; };
+		D10000000000000000000010 /* Dize */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10000000000000000000031;
+			buildPhases = (D10000000000000000000012, D10000000000000000000013, D10000000000000000000014);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (D10000000000000000000004);
+			name = Dize;
+			productName = Dize;
+			productReference = D10000000000000000000011;
+			productType = "com.apple.product-type.application";
+		};
+		D10000000000000000000011 /* Dize.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dize.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D10000000000000000000012 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D10000000000000000000013 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D10000000000000000000014 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D10000000000000000000020 /* DizeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10000000000000000000032;
+			buildPhases = (D10000000000000000000022, D10000000000000000000023);
+			buildRules = ();
+			dependencies = (D10000000000000000000024);
+			fileSystemSynchronizedGroups = (D10000000000000000000005);
+			name = DizeTests;
+			productName = DizeTests;
+			productReference = D10000000000000000000021;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D10000000000000000000021 /* DizeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DizeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D10000000000000000000022 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D10000000000000000000023 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		D10000000000000000000024 = {isa = PBXTargetDependency; target = D10000000000000000000010; targetProxy = D10000000000000000000025; };
+		D10000000000000000000025 = {isa = PBXContainerItemProxy; containerPortal = D10000000000000000000001; proxyType = 1; remoteGlobalIDString = D10000000000000000000010; remoteInfo = Dize; };
+		D10000000000000000000030 = {isa = XCConfigurationList; buildConfigurations = (D10000000000000000000040, D10000000000000000000041); defaultConfigurationName = Release; };
+		D10000000000000000000031 = {isa = XCConfigurationList; buildConfigurations = (D10000000000000000000042, D10000000000000000000043); defaultConfigurationName = Release; };
+		D10000000000000000000032 = {isa = XCConfigurationList; buildConfigurations = (D10000000000000000000044, D10000000000000000000045); defaultConfigurationName = Release; };
+		D10000000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		D10000000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		D10000000000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dize, çalan şarkıyı ve saniyesini öğrenmek ve seçtiğin satırdan çalmak için Spotify'a bağlanır.";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dize.Dize;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+			};
+			name = Debug;
+		};
+		D10000000000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dize, çalan şarkıyı ve saniyesini öğrenmek ve seçtiğin satırdan çalmak için Spotify'a bağlanır.";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dize.Dize;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+			};
+			name = Release;
+		};
+		D10000000000000000000044 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dize.DizeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dize.app/Contents/MacOS/Dize";
+			};
+			name = Debug;
+		};
+		D10000000000000000000045 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dize.DizeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Dize.app/Contents/MacOS/Dize";
+			};
+			name = Release;
+		};
+	};
+	rootObject = D10000000000000000000001 /* Project object */;
+}

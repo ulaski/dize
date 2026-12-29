@@ -1,0 +1,131 @@
+import ServiceManagement
+import SwiftData
+import SwiftUI
+import UniformTypeIdentifiers
+
+@main
+struct DizeApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+
+    var body: some Scene {
+        MenuBarExtra("Dize", image: "MenuIcon") {
+            MenuContent(delegate: delegate)
+        }
+    }
+}
+
+private struct MenuContent: View {
+    let delegate: AppDelegate
+
+    var body: some View {
+        if let track = delegate.listening.track {
+            Text("\(track.title) · \(track.artist)")
+            Divider()
+        }
+        if delegate.hotKeyFailed {
+            Text("⌃⌥L başka bir uygulamada kullanılıyor")
+        } else {
+            Text("Sözler için ⌃⌥L basılı tut")
+        }
+        Button("Koleksiyonu Aç") { delegate.showCollection() }
+        Button("Markdown Olarak Dışa Aktar…") { delegate.exportMarkdown() }
+        Divider()
+        if let peek = delegate.peek {
+            Toggle("Sözleri Köşede Tut", isOn: Binding(get: { peek.model.isPinned }, set: { peek.setPinned($0) }))
+        }
+        Toggle("Çizdiğin Satır Gelince Göster", isOn: Binding(get: { delegate.showsEncounters }, set: { delegate.showsEncounters = $0 }))
+        Toggle("Mac Açılınca Başlat", isOn: Binding(get: { delegate.startsAtLogin }, set: { delegate.setStartsAtLogin($0) }))
+        Divider()
+        Button("Dize'den Çık") { NSApp.terminate(nil) }.keyboardShortcut("q")
+    }
+}
+
+@Observable
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let listening = Listening()
+    private(set) var hotKeyFailed = false
+    @ObservationIgnored private var store: LineStore?
+    private(set) var peek: PeekController?
+    private(set) var startsAtLogin = SMAppService.mainApp.status == .enabled
+    var showsEncounters = UserDefaults.standard.object(forKey: "showsEncounters") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(showsEncounters, forKey: "showsEncounters")
+            encounters?.isEnabled = showsEncounters
+        }
+    }
+    @ObservationIgnored private var encounters: EncounterController?
+    @ObservationIgnored private var window: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Testler uygulamanın içinde çalışır; gerçek koleksiyona ve kısayola dokunmasınlar.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        do {
+            let store = try LineStore()
+            self.store = store
+            let peek = PeekController(model: PeekModel(listening: listening, store: store))
+            self.peek = peek
+            hotKeyFailed = !peek.start()
+            encounters = EncounterController(listening: listening, store: store) { peek.isShowing }
+            encounters?.isEnabled = showsEncounters
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = "Koleksiyon açılamadı"
+            alert.runModal()
+            return NSApp.terminate(nil)
+        }
+        listening.start()
+        if !wasOpenedAtLogin { showCollection() }
+    }
+
+    /// Oturum açılırken başlatıldıysa pencereyle karşılamaz, sessizce menü çubuğunda bekler.
+    private var wasOpenedAtLogin: Bool {
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        return event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    }
+
+    func setStartsAtLogin(_ isOn: Bool) {
+        do {
+            if isOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+        startsAtLogin = SMAppService.mainApp.status == .enabled
+        if isOn, SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showCollection()
+        return false
+    }
+
+    func showCollection() {
+        guard let store else { return }
+        if window == nil {
+            let host = NSHostingController(rootView: CollectionView(listening: listening).modelContainer(store.container))
+            host.sceneBridgingOptions = .all
+            let window = NSWindow(contentViewController: host)
+            window.setContentSize(NSSize(width: 720, height: 620))
+            window.isReleasedWhenClosed = false
+            window.center()
+            window.setFrameAutosaveName("Koleksiyon")
+            self.window = window
+        }
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    func exportMarkdown() {
+        guard let store else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.nameFieldStringValue = "Altını çizdiklerim.md"
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let lines = try store.container.mainContext.fetch(FetchDescriptor<SavedLine>())
+            try MarkdownExport.text(for: lines).write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSAlert(error: error).runModal()
+        }
+    }
+}

@@ -1,0 +1,282 @@
+import SwiftUI
+
+/// Kalemle çizilmiş gibi hafif kavisli bir çizgi.
+nonisolated struct PenStroke: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.7))
+            path.addCurve(
+                to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.35),
+                control1: CGPoint(x: rect.minX + rect.width * 0.3, y: rect.minY),
+                control2: CGPoint(x: rect.minX + rect.width * 0.65, y: rect.maxY * 1.1))
+        }
+    }
+}
+
+extension Color {
+    static let pen = Color(red: 0.98, green: 0.72, blue: 0.2)
+}
+
+struct PeekView: View {
+    let model: PeekModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            if model.listening.status == .ready, let lyrics = model.listening.lyrics {
+                lines(lyrics)
+            } else {
+                message
+            }
+            if let track = model.listening.track { footer(track) }
+        }
+        .padding(.horizontal, 34)
+        .padding(.vertical, 28)
+        .frame(width: 680, alignment: .leading)
+        .background { PanelBackground(palette: model.listening.palette, radius: 26) }
+        .environment(\.colorScheme, .dark)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func lines(_ lyrics: SyncedLyrics) -> some View {
+        LyricLines(model: model, lyrics: lyrics, range: model.visibleRange(count: 5, before: 3), size: 27, spacing: 16)
+    }
+
+    private func footer(_ track: Track) -> some View {
+        HStack(spacing: 12) {
+            Artwork(url: track.artworkURL, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(track.title).fontWeight(.medium).foregroundStyle(.white)
+                Text(track.artist)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 16)
+            if let feedback = model.feedback {
+                Text(feedback).foregroundStyle(Color.pen)
+            } else if model.listening.status == .ready {
+                HStack(spacing: 6) {
+                    KeyCap("J"); Text("önceki satır")
+                    KeyCap("K").padding(.leading, 8); Text(model.selectedIsSaved ? "geri al" : "altını çiz")
+                }
+                .fixedSize()
+            }
+        }
+        .font(.system(size: 13))
+        .foregroundStyle(.white.opacity(0.7))
+    }
+
+    private var message: some View {
+        Text(model.listening.status.message)
+            .font(.system(size: 22, weight: .medium, design: .serif))
+            .foregroundStyle(.white.opacity(0.9))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+}
+
+extension Listening.Status {
+    var message: String {
+        switch self {
+        case .connecting: "Spotify'a bağlanılıyor. İzin penceresi çıktıysa onayla."
+        case .notRunning: "Spotify açık değil."
+        case .needsPermission: "Dize'nin Spotify'ı görmesine izin yok. Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon bölümünden açabilirsin."
+        case .silent: "Şu an bir şey çalmıyor."
+        case .notASong: "Şu an çalan bir şarkı değil."
+        case .unreachable: "Spotify cevap vermedi. Birazdan tekrar dene."
+        case .loading, .ready: "Sözler aranıyor…"
+        case .instrumental: "Bu şarkı enstrümantal."
+        case .noSyncedLyrics: "Bu şarkının zamanlı sözleri bulunamadı."
+        case .offline: "Sözlere ulaşılamadı. İnternet bağlantını kontrol et."
+        }
+    }
+}
+
+/// Kapağın renklerinden yumuşak bir zemin.
+private struct AlbumBackdrop: View {
+    let palette: ArtworkPalette
+
+    var body: some View {
+        MeshGradient(
+            width: 3, height: 3,
+            points: [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.55, 0.45], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
+            colors: palette.colors.map { Color(.sRGBLinear, red: $0.x, green: $0.y, blue: $0.z) })
+        // Yazının arkası koyu, renk sağa doğru açılıyor.
+        .overlay(LinearGradient(colors: [.black.opacity(0.5), .black.opacity(0.3), .clear],
+                                startPoint: .leading, endPoint: .trailing))
+    }
+}
+
+/// Panellerin ortak zemini: kapağın renkleri, kapak yoksa düz koyu.
+struct PanelBackground: View {
+    let palette: ArtworkPalette?
+    let radius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .fill(.ultraThinMaterial)
+            .overlay {
+                ZStack {
+                    Color.black.opacity(0.5)
+                    if let palette { AlbumBackdrop(palette: palette).opacity(0.94).transition(.opacity) }
+                }
+                .clipShape(.rect(cornerRadius: radius, style: .continuous))
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: palette)
+            }
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.white.opacity(0.12)))
+    }
+}
+
+/// Köşede açık duran küçük sözler. Sürüklenebilir, üzerine gelince kapatma düğmesi çıkar.
+struct PinnedView: View {
+    static let size = NSSize(width: 440, height: 172)
+
+    let model: PeekModel
+    let close: () -> Void
+    @State private var isHovering = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if model.listening.status == .ready, let lyrics = model.listening.lyrics {
+                LyricLines(model: model, lyrics: lyrics, range: model.visibleRange(count: 3, before: 1), size: 19, spacing: 12)
+            } else {
+                Text(model.listening.status.message)
+                    .font(.system(size: 16, weight: .medium, design: .serif))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .lineLimit(4)
+            }
+            Spacer(minLength: 8)
+            HStack(spacing: 12) {
+                if let track = model.listening.track { Text("\(track.title) · \(track.artist)").lineLimit(1) }
+                Spacer(minLength: 0)
+                if let feedback = model.feedback { Text(feedback).foregroundStyle(Color.pen).fixedSize() }
+            }
+            .font(.system(size: 12))
+            .foregroundStyle(.white.opacity(0.7))
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 20)
+        .padding(.bottom, 14)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .background { PanelBackground(palette: model.listening.palette, radius: 18) }
+        .overlay(alignment: .topTrailing) {
+            if isHovering {
+                Button("Kapat", systemImage: "xmark", action: close)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 24, height: 24)
+                    .background(.black.opacity(0.45), in: .circle)
+                    .padding(10)
+            }
+        }
+        .onHover { isHovering = $0 }
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+private struct LyricLines: View {
+    let model: PeekModel
+    let lyrics: SyncedLyrics
+    let range: Range<Int>
+    let size: CGFloat
+    let spacing: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(range, id: \.self) { index in
+                PeekLine(
+                    text: lyrics.lines[index].isBlank ? "♪" : lyrics.lines[index].text,
+                    size: size,
+                    emphasis: emphasis(index),
+                    isSelected: index == model.selectedIndex,
+                    isSaved: model.isSaved(lyrics.lines[index]))
+                .anchorPreference(key: SelectionBounds.self, value: .bounds) { index == model.selectedIndex ? $0 : nil }
+                .transition(.opacity)
+            }
+        }
+        .overlayPreferenceValue(SelectionBounds.self, alignment: .topLeading) { bounds in
+            GeometryReader { proxy in
+                if let rect = bounds.map({ proxy[$0] }) {
+                    // Tek bir çizgi: seçim değişince yeni satıra kayar, yok olup yeniden belirmez.
+                    PenStroke()
+                        .stroke(Color.pen.opacity(0.9), style: .init(lineWidth: 2, lineCap: .round, dash: [1, 5]))
+                        .frame(width: rect.width, height: size / 4)
+                        .offset(x: rect.minX, y: rect.maxY + size / 4.5 - size / 4)
+                        .opacity(model.selectedIsSaved ? 0 : 1)
+                }
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: model.selectedIndex)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.selectedIsSaved)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: range)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: model.currentIndex)
+    }
+
+    private func emphasis(_ index: Int) -> Double {
+        guard let current = model.currentIndex else { return 0.45 }
+        return index == current ? 1 : index < current ? 0.62 : 0.45
+    }
+}
+
+private struct SelectionBounds: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) { value = value ?? nextValue() }
+}
+
+private struct PeekLine: View {
+    let text: String
+    let size: CGFloat
+    let emphasis: Double
+    let isSelected: Bool
+    let isSaved: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: size, weight: .semibold, design: .serif))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(.white.opacity(isSelected ? max(emphasis, 0.85) : emphasis))
+            .overlay(alignment: .bottom) {
+                PenStroke()
+                    .trim(from: 0, to: isSaved ? 1 : 0)
+                    .stroke(Color.pen, style: .init(lineWidth: size / 9, lineCap: .round))
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: isSaved)
+                    .frame(height: size / 4)
+                    .offset(y: size / 4.5)
+            }
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+struct KeyCap: View {
+    let label: String
+    init(_ label: String) { self.label = label }
+
+    var body: some View {
+        Text(label)
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .padding(.horizontal, 6)
+            .frame(minWidth: 21, minHeight: 21)
+            .background(.primary.opacity(0.12), in: .rect(cornerRadius: 5))
+            .foregroundStyle(.primary)
+    }
+}
+
+struct Artwork: View {
+    let url: URL?
+    let size: CGFloat
+
+    var body: some View {
+        AsyncImage(url: url) { image in
+            image.resizable().aspectRatio(contentMode: .fill)
+        } placeholder: {
+            Rectangle().fill(.quaternary)
+        }
+        .frame(width: size, height: size)
+        .clipShape(.rect(cornerRadius: size * 0.16))
+        .accessibilityHidden(true)
+    }
+}

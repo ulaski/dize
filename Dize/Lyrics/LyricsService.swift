@@ -1,0 +1,108 @@
+import Foundation
+
+nonisolated enum LyricsResult: Codable, Equatable, Sendable {
+    case synced(SyncedLyrics)
+    case instrumental
+    case unavailable
+}
+
+/// Sözleri LRCLIB'den bulur ve bulduklarını diskte saklar.
+actor LyricsService {
+    struct Record: Decodable, Sendable {
+        var duration: Double?
+        var instrumental: Bool?
+        var syncedLyrics: String?
+    }
+
+    private let session: URLSession
+    private let cacheDirectory: URL
+    private var memory: [String: LyricsResult] = [:]
+
+    init(session: URLSession = .shared, cacheDirectory: URL = .cachesDirectory.appending(path: "Dize/Lyrics")) {
+        self.session = session
+        self.cacheDirectory = cacheDirectory
+    }
+
+    func lyrics(for track: Track) async throws -> LyricsResult {
+        if let known = memory[track.uri] ?? readCache(track.uri) {
+            memory[track.uri] = known
+            return known
+        }
+        let result = try await fetch(track)
+        memory[track.uri] = result
+        // Bulunamayanları diske yazmıyoruz: söz sonradan eklenmiş olabilir.
+        if result != .unavailable { writeCache(result, for: track.uri) }
+        return result
+    }
+
+    private func fetch(_ track: Track) async throws -> LyricsResult {
+        let exact: Record? = try await request("get", [
+            "artist_name": track.artist, "track_name": track.title,
+            "album_name": track.album, "duration": String(Int(track.duration.rounded())),
+        ])
+        if let exact, let result = Self.result(from: exact) { return result }
+
+        var titles = [track.title]
+        let plain = Self.simplifiedTitle(track.title)
+        if plain != track.title { titles.append(plain) }
+        for title in titles {
+            let found: [Record] = try await request("search", ["artist_name": track.artist, "track_name": title]) ?? []
+            if let best = Self.bestMatch(in: found, duration: track.duration), let result = Self.result(from: best) {
+                return result
+            }
+        }
+        return .unavailable
+    }
+
+    private func request<T: Decodable>(_ path: String, _ query: [String: String]) async throws -> T? {
+        var components = URLComponents(string: "https://lrclib.net/api/\(path)")!
+        components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacing("+", with: "%2B")
+        var request = URLRequest(url: components.url!, timeoutInterval: 12)
+        request.setValue("Dize/0.1 (macOS)", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await session.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 404 { return nil }
+        guard status == 200 else { throw URLError(.badServerResponse) }
+        return try JSONDecoder().decode(T.self, from: data)
+    }
+
+    static func result(from record: Record) -> LyricsResult? {
+        if let lrc = record.syncedLyrics, let lyrics = SyncedLyrics(lrc: lrc) { return .synced(lyrics) }
+        return record.instrumental == true ? .instrumental : nil
+    }
+
+    /// Süresi tutmayan kayıt başka bir versiyondur ve sözleri kayar, o yüzden elenir.
+    static func bestMatch(in records: [Record], duration: TimeInterval, tolerance: TimeInterval = 3) -> Record? {
+        records
+            .filter { result(from: $0) != nil }
+            .compactMap { record in record.duration.map { (record, abs($0 - duration)) } }
+            .filter { $0.1 <= tolerance }
+            .min { $0.1 < $1.1 }?.0
+    }
+
+    /// "Şarkı (feat. X) - 2011 Remaster" → "Şarkı"
+    static func simplifiedTitle(_ title: String) -> String {
+        let featuring = /\s*[\(\[](?:feat|ft|with)\b[^\)\]]*[\)\]]/.ignoresCase()
+        let version = /\s+-\s+[^-]*\b(?:remaster(?:ed)?|version|edit|mix|mono|stereo|live|canlı)\b.*$/.ignoresCase()
+        let result = title.replacing(featuring, with: "").replacing(version, with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return result.isEmpty ? title : result
+    }
+
+    private func cacheFile(_ uri: String) -> URL {
+        let name = uri.map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined().prefix(120)
+        return cacheDirectory.appending(path: "\(name).json")
+    }
+
+    private func readCache(_ uri: String) -> LyricsResult? {
+        guard let data = try? Data(contentsOf: cacheFile(uri)) else { return nil }
+        return try? JSONDecoder().decode(LyricsResult.self, from: data)
+    }
+
+    private func writeCache(_ result: LyricsResult, for uri: String) {
+        // Önbellek yazılamazsa bir sonraki sefer yeniden indirilir.
+        try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(result).write(to: cacheFile(uri), options: .atomic)
+    }
+}

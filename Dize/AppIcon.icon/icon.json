@@ -1,0 +1,15 @@
+{
+  "fill" : { "linear-gradient" : [ "srgb:0.05100,0.10200,0.26700,1.00000", "srgb:0.02000,0.04300,0.13300,1.00000" ] },
+  "groups" : [
+    {
+      "layers" : [
+        { "glass" : false, "image-name" : "dalga.svg", "name" : "Dalga" },
+        { "glass" : false, "image-name" : "cizgi.svg", "name" : "Alt çizgi" }
+      ],
+      "shadow" : { "kind" : "none", "opacity" : 0 },
+      "specular" : false,
+      "translucency" : { "enabled" : false, "value" : 0 }
+    }
+  ],
+  "supported-platforms" : { "squares" : [ "macOS" ] }
+}
