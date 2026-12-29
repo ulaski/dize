@@ -108,12 +108,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let window = NSWindow(contentViewController: host)
             window.setContentSize(NSSize(width: 720, height: 620))
             window.isReleasedWhenClosed = false
+            // Open on the desktop you are on, not on the one where it was last open.
+            window.collectionBehavior = .moveToActiveSpace
             window.center()
             window.setFrameAutosaveName("Koleksiyon")
             self.window = window
         }
-        NSApp.activate()
+        // Bring the window here first: activating first could jump to the desktop it was left on.
         window?.makeKeyAndOrderFront(nil)
+        NSApp.activate()
     }
 
     func exportMarkdown() {

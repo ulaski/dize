@@ -83,6 +83,7 @@ final class NotchPresenter {
                 }
             } else {
                 panel.orderFrontRegardless()
+                NotchSpace.shared.add(panel)
             }
         }
         if showsHandle != handle.isVisible {

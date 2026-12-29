@@ -368,12 +368,18 @@ struct HotKeyTests {
         #expect(peek.notch.state.stage == .expanded)
         send(kEventHotKeyReleased, id: id)
         #expect(peek.notch.state.stage == .line && peek.model.isPinned)
+        #expect(NotchSpace.shared.contains(peek.notch.panel) && peek.notch.panel.isVisible)
 
         send(kEventHotKeyPressed, id: id)
         send(kEventHotKeyReleased, id: id)
         #expect(peek.notch.state.stage == .closed && !peek.notch.handle.isVisible)
         try await Task.sleep(for: .milliseconds(600))
         #expect(!peek.notch.panel.isVisible)
+
+        // Closing and reopening must not send it back to the ordinary desktops.
+        peek.setPinned(true)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(NotchSpace.shared.contains(peek.notch.panel) && !NotchSpace.shared.contains(peek.notch.handle))
     }
 
     @Test func holdOnlyPeeksInNotch() async throws {
