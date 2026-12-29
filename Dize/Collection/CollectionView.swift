@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import SwiftData
@@ -27,6 +28,7 @@ struct CollectionView: View {
     }
 
     var body: some View {
+        let shown = self.shown  // Searching a big collection takes a moment, so do it once.
         Group {
             if lines.isEmpty {
                 CollectionEmptyView(status: listening.status, shortcut: shortcut())

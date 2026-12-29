@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
@@ -13,14 +14,16 @@ final class EncounterController {
     private let showInNotch: (EncounterCard, TimeInterval) -> Bool
     private var waiting: Task<Void, Never>?
     private var isVerifying = false
-    private var lastShown: [PersistentIdentifier: Date] = [:]
+    private let defaults: UserDefaults
     private(set) var panel: NSPanel?
 
     var isEnabled = true { didSet { reschedule() } }
 
-    init(listening: Listening, store: LineStore, isBusy: @escaping () -> Bool, showInNotch: @escaping (EncounterCard, TimeInterval) -> Bool) {
+    init(listening: Listening, store: LineStore, defaults: UserDefaults = .standard, isBusy: @escaping () -> Bool,
+         showInNotch: @escaping (EncounterCard, TimeInterval) -> Bool) {
         self.listening = listening
         self.store = store
+        self.defaults = defaults
         self.isBusy = isBusy
         self.showInNotch = showInNotch
         listening.didRefresh = { [weak self] in self?.reschedule() }
@@ -44,7 +47,7 @@ final class EncounterController {
                     guard self.listening.track?.uri == line.trackURI,
                           abs(self.listening.position - line.time) < 2 else { continue }
                 }
-                self.lastShown[line.persistentModelID] = .now
+                self.remember(line)
                 if !self.isBusy(), !self.listening.wasJustRequested { self.show(line) }
             }
         }
@@ -52,7 +55,21 @@ final class EncounterController {
 
     private func next() -> SavedLine? {
         guard let track = listening.track else { return nil }
-        return Self.next(in: store.passages(trackURI: track.uri), position: listening.position, now: .now) { lastShown[$0.persistentModelID] }
+        let shown = lastShown
+        return Self.next(in: store.passages(trackURI: track.uri), position: listening.position, now: .now) { shown[Self.key($0)] }
+    }
+
+    /// Saved, so that quitting and reopening Dize doesn't bring the same line back on the same day.
+    private var lastShown: [String: Date] { defaults.dictionary(forKey: "lastShown") as? [String: Date] ?? [:] }
+
+    private func remember(_ line: SavedLine) {
+        var today = lastShown.filter { Calendar.current.isDateInToday($0.value) }
+        today[Self.key(line)] = .now
+        defaults.set(today, forKey: "lastShown")
+    }
+
+    private static func key(_ line: SavedLine) -> String {
+        "\(line.trackURI) \(line.firstSavedAt.timeIntervalSinceReferenceDate)"
     }
 
     /// The next encounter. Skips lines underlined today and lines already shown today.

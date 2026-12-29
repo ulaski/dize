@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Generates the Dize icon as vectors: swift design/icon.swift <project folder> [preview.png]
 import AppKit

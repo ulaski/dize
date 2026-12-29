@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
@@ -31,13 +32,13 @@ final class PeekController {
     private var lastRefresh = Date.distantPast
 
     private(set) lazy var panel: NSPanel = {
-        let panel = NSPanel.overlay(size: NSSize(width: 740, height: 460), content: PeekView(model: model))
+        let panel = NSPanel.overlay(size: NSSize(width: 740, height: 460), sleepsWhenHidden: true, content: PeekView(model: model))
         panel.ignoresMouseEvents = true
         return panel
     }()
 
     private(set) lazy var pinnedPanel: NSPanel = {
-        let panel = NSPanel.overlay(size: PinnedView.size, content: PinnedView(
+        let panel = NSPanel.overlay(size: PinnedView.size, sleepsWhenHidden: true, content: PinnedView(
             model: model,
             drag: { [weak self] in self?.drag(ended: $0) },
             close: { [weak self] in self?.setPinned(false) }))
@@ -316,11 +317,24 @@ private final class OverlayHostingView<Content: View>: NSHostingView<Content> {
 /// Allowed to cover the menu bar, which the notch needs.
 private final class OverlayPanel: NSPanel {
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
+
+    /// SwiftUI keeps updating and animating a hidden window. When this is set, the content exists only while the panel is on screen.
+    var makeContent: (() -> NSView)?
+
+    override func orderFrontRegardless() {
+        if let makeContent, !isVisible { contentView = makeContent() }
+        super.orderFrontRegardless()
+    }
+
+    override func orderOut(_ sender: Any?) {
+        super.orderOut(sender)
+        if makeContent != nil { contentView = NSView() }
+    }
 }
 
 extension NSPanel {
     /// A panel that never takes focus and appears on every desktop and above full-screen apps.
-    static func overlay(size: NSSize, content: some View) -> NSPanel {
+    static func overlay(size: NSSize, sleepsWhenHidden: Bool = false, content: some View) -> NSPanel {
         let panel = OverlayPanel(contentRect: NSRect(origin: .zero, size: size),
                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .statusBar
@@ -330,7 +344,11 @@ extension NSPanel {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.contentView = OverlayHostingView(rootView: content)
+        if sleepsWhenHidden {
+            panel.makeContent = { OverlayHostingView(rootView: content) }
+        } else {
+            panel.contentView = OverlayHostingView(rootView: content)
+        }
         return panel
     }
 

@@ -1,9 +1,11 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
 import Carbon
 import SwiftData
 import SwiftUI
+import Synchronization
 import Testing
 @testable import Dize
 
@@ -68,6 +70,33 @@ struct LyricsServiceTests {
     ])
     func simplifiesTitles(title: String, expected: String) {
         #expect(LyricsService.simplifiedTitle(title) == expected)
+    }
+
+    @Test func waitsWhenAskedTo() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [BusyServer.self]
+        let service = LyricsService(session: URLSession(configuration: configuration),
+                                    cacheDirectory: .temporaryDirectory.appending(path: UUID().uuidString))
+        for _ in 1...3 { await #expect(throws: URLError.self) { try await service.lyrics(for: song) } }
+        #expect(BusyServer.requests.withLock(\.self) == 1)
+        try await Task.sleep(for: .seconds(1.4))
+        await #expect(throws: URLError.self) { try await service.lyrics(for: song) }
+        #expect(BusyServer.requests.withLock(\.self) == 2)
+    }
+}
+
+/// Always answers "too many requests, come back in a second".
+private final class BusyServer: URLProtocol {
+    static let requests = Mutex(0)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        Self.requests.withLock { $0 += 1 }
+        let answer = HTTPURLResponse(url: request.url!, statusCode: 429, httpVersion: nil, headerFields: ["Retry-After": "1"])!
+        client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocolDidFinishLoading(self)
     }
 }
 
@@ -230,6 +259,25 @@ struct PeekModelTests {
         #expect(gap.lineIndex == 1 && gap.selectedIsSaved)
     }
 
+    /// The lyrics of the next song can arrive before the model has caught up with it.
+    @Test func shorterSongAfterALongOne() throws {
+        let listening = Listening.preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: .ready, position: 31)
+        let store = try LineStore(inMemory: true)
+        let model = PeekModel(listening: listening, store: store)
+        model.begin()
+        model.selectPrevious()
+        let next = Track(uri: "spotify:track:def", title: "Kısa", artist: "Biri", album: "Albüm", duration: 200)
+        listening.previewNext(next, SyncedLyrics(lrc: "[00:01.00] Tek satır")!)
+        #expect(model.visibleRange(count: 5, before: 3) == 0..<1)
+        #expect(model.visibleRange(count: 3, before: 1) == 0..<1)
+        model.selectPrevious()
+        model.toggleSelected()
+        #expect(store.passages(trackURI: song.uri).isEmpty && store.passages(trackURI: next.uri).isEmpty)
+        model.tick()
+        model.toggleSelected()
+        #expect(store.passages(trackURI: next.uri).map(\.text) == ["Tek satır"])
+    }
+
     @Test func windowFollowsSelection() throws {
         let model = PeekModel(listening: .preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: .ready, position: 31.5),
                               store: try LineStore(inMemory: true))
@@ -255,6 +303,26 @@ struct EncounterTests {
         #expect(EncounterController.next(in: all, position: 20, now: .now) { $0 === next ? .now : nil } === later)
         #expect(EncounterController.next(in: all, position: 20, now: .now) { $0 === next ? monthAgo : nil } === next)
         #expect(EncounterController.next(in: [today], position: 0, now: .now) { _ in nil } == nil)
+    }
+
+    @Test func remembersWhatItShowedAfterReopening() async throws {
+        let suite = "app.dize.DizeTests.encounters"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = try LineStore(inMemory: true)
+        let old = store.insert(track: song, date: monthAgo)
+        (old.text, old.time) = ("Satır", 15.5)
+        try store.save()
+
+        var shown = 0
+        for _ in 1...2 {  // Dize is opened twice on the same day.
+            let listening = Listening.preview(track: song, lyrics: nil, status: .ready, position: 15.6, isPlaying: true)
+            let encounters = EncounterController(listening: listening, store: store, defaults: defaults, isBusy: { false }) { _, _ in shown += 1; return true }
+            encounters.reschedule()
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(shown == 1)
     }
 
     @Test func speaksNaturally() {

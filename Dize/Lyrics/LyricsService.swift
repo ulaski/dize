@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
@@ -24,7 +25,10 @@ actor LyricsService {
 
     private let session: URLSession
     private let cacheDirectory: URL
-    private var memory: [String: LyricsResult] = [:]
+    /// Songs LRCLIB has nothing for. Not written to disk: the lyrics may be added later.
+    private var missing: Set<String> = []
+    /// LRCLIB said we ask too often; leave it alone until then.
+    private var quietUntil = Date.distantPast
 
     init(session: URLSession = .shared, cacheDirectory: URL = .cachesDirectory.appending(path: "Dize/Lyrics")) {
         self.session = session
@@ -32,14 +36,10 @@ actor LyricsService {
     }
 
     func lyrics(for track: Track) async throws -> LyricsResult {
-        if let known = memory[track.uri] ?? readCache(track.uri) {
-            memory[track.uri] = known
-            return known
-        }
+        if missing.contains(track.uri) { return .unavailable }
+        if let known = readCache(track.uri) { return known }
         let result = try await fetch(track)
-        memory[track.uri] = result
-        // Misses are not written to disk: the lyrics may be added later.
-        if result != .unavailable { writeCache(result, for: track.uri) }
+        if result == .unavailable { missing.insert(track.uri) } else { writeCache(result, for: track.uri) }
         return result
     }
 
@@ -63,14 +63,20 @@ actor LyricsService {
     }
 
     private func request<T: Decodable>(_ path: String, _ query: [String: String]) async throws -> T? {
+        guard .now >= quietUntil else { throw URLError(.resourceUnavailable) }
         var components = URLComponents(string: "https://lrclib.net/api/\(path)")!
         components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         components.percentEncodedQuery = components.percentEncodedQuery?.replacing("+", with: "%2B")
         var request = URLRequest(url: components.url!, timeoutInterval: 12)
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let answer = response as? HTTPURLResponse, status = answer?.statusCode ?? 0
         if status == 404 { return nil }
+        if status == 429 || status == 503 {
+            // Up to 30% longer than asked, so that many clients don't all come back at once.
+            let wait = answer?.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 60
+            quietUntil = .now + wait * .random(in: 1...1.3)
+        }
         guard status == 200 else { throw URLError(.badServerResponse) }
         return try JSONDecoder().decode(T.self, from: data)
     }

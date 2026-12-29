@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import SwiftUI
@@ -250,7 +251,9 @@ private struct PeekLine: View {
             .font(.system(size: size, weight: .semibold, design: .serif))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .foregroundStyle(.white.opacity(isSelected ? max(emphasis, 0.85) : emphasis))
+            .foregroundStyle(.white)
+            // Not a translucent color: animating that redraws the text for every frame.
+            .opacity(isSelected ? max(emphasis, 0.85) : emphasis)
             .overlay(alignment: .bottom) {
                 PenStroke()
                     .trim(from: 0, to: isSaved ? 1 : 0)

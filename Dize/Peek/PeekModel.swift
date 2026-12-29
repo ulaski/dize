@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import Foundation
@@ -40,11 +41,12 @@ final class PeekModel {
 
     /// The line selected with J, or the line that just passed if none was.
     var selectedIndex: Int? {
-        if let chosenIndex { return chosenIndex }
-        if isCompact, let currentIndex, let lines = listening.lyrics?.lines, lines.indices.contains(currentIndex), !lines[currentIndex].isBlank {
-            return currentIndex
-        }
-        return targetIndex
+        guard let lines = listening.lyrics?.lines else { return nil }
+        // Right after a song change the indices can still belong to the previous, longer song.
+        func valid(_ index: Int?) -> Int? { index.flatMap { lines.indices.contains($0) ? $0 : nil } }
+        if let chosen = valid(chosenIndex) { return chosen }
+        if isCompact, let current = valid(currentIndex), !lines[current].isBlank { return current }
+        return valid(targetIndex)
     }
 
     /// The line to show when there is room for only one.
@@ -62,7 +64,8 @@ final class PeekModel {
     func visibleRange(count: Int, before: Int) -> Range<Int> {
         guard let total = listening.lyrics?.lines.count else { return 0..<0 }
         let current = currentIndex ?? 0
-        let start = max(0, min(current - before, (selectedIndex ?? current) - (before > 1 ? 1 : 0)))
+        // The current line can be from the previous song too, hence the last limit.
+        let start = max(0, min(current - before, (selectedIndex ?? current) - (before > 1 ? 1 : 0), total - 1))
         return start..<min(total, start + count)
     }
 
@@ -100,7 +103,8 @@ final class PeekModel {
     }
 
     func toggleSelected() {
-        guard let lyrics = listening.lyrics, let underlines, let index = selectedIndex else { return }
+        // A press at the very moment the song changes must not save a line under the previous song.
+        guard let lyrics = listening.lyrics, let underlines, underlines.track.uri == listening.track?.uri, let index = selectedIndex else { return }
         // Keep the selection here so that J then moves exactly one line up.
         choose(index, for: isCompact ? Self.compactLifetime : Self.selectionLifetime)
         saveFailed = false

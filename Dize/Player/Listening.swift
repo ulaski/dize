@@ -1,3 +1,4 @@
+// Copyright © 2026 Ulaş Kılıçaslan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import AppKit
@@ -127,6 +128,8 @@ final class Listening {
     }
 
     #if DEBUG
+    func previewNext(_ track: Track, _ lyrics: SyncedLyrics) { (self.track, self.lyrics) = (track, lyrics) }
+
     func restartPreview(at position: TimeInterval) {
         snapshot = track.map { PlaybackSnapshot(track: $0, position: position, isPlaying: true, capturedAt: .now) }
     }
