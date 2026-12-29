@@ -1,25 +1,41 @@
-<img src="docs/icon.png" width="96" alt="">
+<div align="center">
+
+<img src="docs/icon.png" alt="Dize logo: a handwritten wave that ends in a yellow underline" width="160">
 
 # Dize
 
-A small Mac menu bar app that shows the lyrics of the song playing in Spotify, line by line, in the notch or wherever you drag them. Underline the lines you love, then replay the song from any of them.
+**Lyrics for Spotify, in your Mac's notch.**
 
-![Lyrics opening in the notch, a line being underlined, and the notch growing to show more lines](docs/notch.gif)
+Follow the song without leaving what you're doing, underline the lines you love,<br>and play them again whenever you like.
 
-**Early version (0.1), source only.** There is no download yet: you [build it yourself](#building) with Xcode, which is free. To hear when there is one, choose Watch › Custom › Releases at the top of this page.
+[![Tests](https://github.com/ulaski/dize/actions/workflows/test.yml/badge.svg)](https://github.com/ulaski/dize/actions/workflows/test.yml)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue.svg)](LICENSE)
+[![macOS 15 or later](https://img.shields.io/badge/macOS-15%2B-0b1640.svg)](#building)
 
-*Dize* is Turkish for a line of verse.
+</div>
+
+<p align="center">
+  <img src="docs/notch.gif" width="720" alt="Lyrics opening in the notch, a line being underlined, and the notch growing to show more lines">
+  <br><sub>The songs in the pictures are made up.</sub>
+</p>
+
+> [!NOTE]
+> This is an early version without a ready-made download: you [build it yourself](#building) with Xcode, which is free. To hear when there is a download, choose Watch › Custom › Releases at the top of this page.
+
+### Why "Dize"?
+
+*Dize* is Turkish for a single line of verse, and that is what the app is about: the one line being sung right now, and the ones worth keeping. *(Pronounced dee-ZEH.)*
 
 ## What it does
 
-- **Stays out of the way.** Hold a key to peek at the lyrics, or tap it to keep them on screen. There is no Dock icon.
+- **Stays out of the way.** Hold a key to peek at the lyrics, or tap it to keep them on screen. It's a small menu bar app without a Dock icon.
 - **Lives in the notch, or anywhere else.** Drag the lyrics to the notch and they become part of it. Drag them out and they float. No notch? The same shape hangs from the top edge of the screen.
 - **Remembers the lines you underline.** They collect in a window of their own, with the song, your notes and a way to play from that exact line.
 - **Brings them back.** When a line you once underlined comes up on another day, Dize tells you: "You underlined this 3 months ago."
 
-![The collection window with underlined lines from several songs](docs/collection.png)
-
-The songs in the pictures are made up.
+<p align="center">
+  <img src="docs/collection.png" width="720" alt="The collection window with underlined lines from several songs">
+</p>
 
 ## Building
 
