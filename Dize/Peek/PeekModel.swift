@@ -1,11 +1,11 @@
 import Foundation
 import Observation
 
-/// Sözler açıkken ekranda ne göründüğü: hangi satırlar, hangisi seçili, hangileri çizili.
+/// What is on screen while the lyrics are open: which lines, which one is selected, which are underlined.
 @Observable
 final class PeekModel {
     let listening: Listening
-    /// Sözler köşede açık duruyor.
+    /// The lyrics are staying open in the corner.
     var isPinned = false
 
     private(set) var currentIndex: Int?
@@ -19,7 +19,7 @@ final class PeekModel {
     @ObservationIgnored private var underlines: Underlines?
     @ObservationIgnored private var lastAction = Date.distantPast
 
-    /// J ile seçilen satır bu kadar süre sonra bırakılır ve seçim yeniden şarkıyı izler.
+    /// A line selected with J is released after this long, and the selection follows the song again.
     static let selectionLifetime: TimeInterval = 4
 
     init(listening: Listening, store: LineStore, now: @escaping () -> Date = { .now }) {
@@ -28,7 +28,7 @@ final class PeekModel {
         self.now = now
     }
 
-    /// J ile seçilen satır, seçilmediyse az önce geçen satır.
+    /// The line selected with J, or the line that just passed if none was.
     var selectedIndex: Int? { chosenIndex ?? targetIndex }
 
     var selectedIsSaved: Bool {
@@ -36,7 +36,7 @@ final class PeekModel {
         return isSaved(lines[index])
     }
 
-    /// Şimdiki satırın çevresi; seçim yukarı kaydıkça pencere de onunla kayar.
+    /// The lines around the current one; the window slides up along with the selection.
     func visibleRange(count: Int, before: Int) -> Range<Int> {
         guard let total = listening.lyrics?.lines.count else { return 0..<0 }
         let current = currentIndex ?? 0
@@ -79,7 +79,7 @@ final class PeekModel {
 
     func toggleSelected() {
         guard let lyrics = listening.lyrics, let underlines, let index = selectedIndex else { return }
-        // Seçim burada kalsın ki ardından J tam bir üst satıra gitsin.
+        // Keep the selection here so that J then moves exactly one line up.
         choose(index)
         do {
             feedback = switch try underlines.toggle(index, in: lyrics, date: now()) {

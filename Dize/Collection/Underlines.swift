@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Bir şarkıyı dinlerken çizilen satırlar. Yan yana çizilenler tek bölüm olarak saklanır;
-/// aynı satıra yeniden basmak bu dinleyişte yapılanı geri alır.
+/// The lines underlined while listening to one song. Neighboring lines are kept as one passage;
+/// pressing the same line again undoes what was done during this listen.
 final class Underlines {
     enum Outcome: Equatable {
         case underlined(lines: Int)
@@ -18,7 +18,7 @@ final class Underlines {
     let track: Track
     private let store: LineStore
     private var passages: [Passage] = []
-    /// Eskiden çizilmiş, bu dinleyişte yeniden çizilen bölümler ve önceki tarihleri.
+    /// Passages from earlier listens that were underlined again in this one, with their previous dates.
     private var repeats: [PersistentIdentifier: Date] = [:]
     private(set) var savedKeys: Set<String> = []
 
@@ -28,7 +28,7 @@ final class Underlines {
         reload()
     }
 
-    /// Koleksiyon penceresinden silinmiş olabilecekleri de hesaba katar.
+    /// Also accounts for passages that may have been deleted in the collection window.
     @discardableResult
     func reload() -> [SavedLine] {
         let records = store.passages(trackURI: track.uri)
@@ -63,7 +63,7 @@ final class Underlines {
         return outcome
     }
 
-    /// Satırı ekler, hemen üstündeki ve altındaki bölümlerle birleştirir.
+    /// Adds the line and merges it with the passages right above and below it.
     private func add(_ index: Int, lyrics: SyncedLyrics, date: Date) -> Int {
         let above = take { $0.indices.last == lyrics.filledIndex(before: index) }
         let below = take { $0.indices.first == lyrics.filledIndex(after: index) }
@@ -77,7 +77,7 @@ final class Underlines {
         return indices.count
     }
 
-    /// Ortadan çıkarılan satır bölümü ikiye ayırır.
+    /// Removing a line from the middle splits the passage in two.
     private func remove(_ key: String, from position: Int, lyrics: SyncedLyrics, date: Date) {
         let passage = passages.remove(at: position)
         let cut = passage.indices.firstIndex { LineStore.key(lyrics.lines[$0].text) == key }!

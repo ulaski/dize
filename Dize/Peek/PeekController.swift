@@ -2,8 +2,8 @@ import AppKit
 import Carbon
 import SwiftUI
 
-/// ⌃⌥L basılı tutulunca sözleri ortada gösterir, bırakılınca kaldırır. Kısa basış sözleri
-/// köşede açık bırakır, ikinci kısa basış kapatır. Paneller hiç odak almaz.
+/// Shows the lyrics in the middle while ⌃⌥L is held and hides them on release. A tap keeps
+/// the lyrics open in the corner, a second tap closes them. The panels never take focus.
 final class PeekController {
     static let tapLimit: TimeInterval = 0.3
 
@@ -35,7 +35,7 @@ final class PeekController {
 
     var isShowing: Bool { pressedAt != nil || model.isPinned }
 
-    /// Kısayol alınamadıysa `false` döner.
+    /// Returns `false` if the shortcut could not be registered.
     func start() -> Bool {
         holdKey = HotKey(keyCode: kVK_ANSI_L) { [weak self] phase in
             phase == .pressed ? self?.press() : self?.release()
@@ -70,7 +70,7 @@ final class PeekController {
         pressedAt = .now
         lastRefresh = .distantPast
         model.begin()
-        // Köşede açıkken kısa basış kapatmak demek; büyük panel boşuna yanıp sönmesin.
+        // While pinned, a tap means close; don't flash the big panel for nothing.
         if !model.isPinned { showPeek() }
         updateLoop()
     }
@@ -92,7 +92,7 @@ final class PeekController {
             return
         }
         guard loop == nil else { return }
-        // J ve K yalnızca sözler açıkken alınır; diğer zamanlarda başka uygulamalara kalır.
+        // J and K are taken only while the lyrics are open; otherwise they are left to other apps.
         actionKeys = [
             HotKey(keyCode: kVK_ANSI_J) { [weak self] in if $0 == .pressed { self?.model.selectPrevious() } },
             HotKey(keyCode: kVK_ANSI_K) { [weak self] in if $0 == .pressed { self?.model.toggleSelected() } },
@@ -108,11 +108,11 @@ final class PeekController {
     private func step() {
         if let pressedAt {
             let held = Date.now.timeIntervalSince(pressedAt)
-            // Bırakma olayı kaçarsa panel ekranda asılı kalmasın.
+            // If the release event is missed, don't leave the panel stuck on screen.
             if held > Self.tapLimit + 0.05, !isStillHeld() { return release() }
             if held > Self.tapLimit, !panel.isVisible { showPeek() }
         }
-        // Şarkı içinde ileri geri sarıldıysa yakalamak için arada bir konumu tazele.
+        // Refresh the position now and then to catch scrubbing within the song.
         if Date.now.timeIntervalSince(lastRefresh) > (pressedAt == nil ? 5 : 2) {
             lastRefresh = .now
             Task { await model.listening.refresh() }
@@ -126,7 +126,7 @@ final class PeekController {
         panel.fadeIn()
     }
 
-    // MARK: - Köşedeki panelin yeri
+    // MARK: - Position of the corner panel
 
     private static let positionKey = "köşedeki sözlerin yeri"
 
@@ -153,7 +153,7 @@ extension NSScreen {
 }
 
 extension NSPanel {
-    /// Her masaüstünde ve tam ekran uygulamaların üstünde duran, odak almayan panel.
+    /// A panel that never takes focus and appears on every desktop and above full-screen apps.
     static func overlay(size: NSSize, content: some View) -> NSPanel {
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: size),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -186,7 +186,7 @@ extension NSPanel {
             animator().alphaValue = alpha
         } completionHandler: { [weak self] in
             MainActor.assumeIsolated {
-                // Solarken yeniden açıldıysa ekranda kalsın.
+                // If it was reopened while fading out, keep it on screen.
                 guard let self, self.identifier?.rawValue == "closing" else { return }
                 self.orderOut(nil)
             }

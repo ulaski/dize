@@ -41,10 +41,10 @@ struct LyricsTests {
     }
 
     @Test func targetForgivesLatePress() {
-        #expect(lyrics.targetIndex(at: 16) == 0)    // İkinci satır yeni başladı: birinci kastediliyor.
+        #expect(lyrics.targetIndex(at: 16) == 0)    // The second line has just started: the first one is meant.
         #expect(lyrics.targetIndex(at: 17) == 1)
-        #expect(lyrics.targetIndex(at: 23) == 1)    // Boşlukta son dolu satır.
-        #expect(lyrics.targetIndex(at: 10.2) == 0)  // Daha öncesi yok.
+        #expect(lyrics.targetIndex(at: 23) == 1)    // In a gap, the last line with text.
+        #expect(lyrics.targetIndex(at: 10.2) == 0)  // Nothing before it.
         #expect(lyrics.targetIndex(at: 5) == nil)
     }
 }
@@ -95,7 +95,7 @@ struct UnderlineTests {
     @Test func neighboursBecomeOnePassageAcrossBlankLines() throws {
         let marks = listen()
         _ = try marks.toggle(3, in: lyrics)
-        #expect(try marks.toggle(1, in: lyrics) == .underlined(lines: 2))  // Aradaki boşluk bölmez.
+        #expect(try marks.toggle(1, in: lyrics) == .underlined(lines: 2))  // A blank line in between does not split them.
         #expect(try marks.toggle(0, in: lyrics) == .underlined(lines: 3))
         #expect(saved.map(\.lines) == [["Birinci satır", "İkinci satır", "Üçüncü satır"]])
         #expect(saved[0].time == 10 && saved[0].previousText.isEmpty)
@@ -116,7 +116,7 @@ struct UnderlineTests {
     @Test func laterListeningCountsInsteadOfUndoing() throws {
         _ = try listen().toggle(1, in: lyrics, date: monthAgo)
         let marks = listen()
-        #expect(try marks.toggle(4, in: lyrics) == .repeated(count: 2))  // Nakaratın küçük harfli hali.
+        #expect(try marks.toggle(4, in: lyrics) == .repeated(count: 2))  // The chorus again, in lowercase.
         #expect(saved.count == 1 && saved[0].firstSavedAt == monthAgo && saved[0].lastSavedAt > monthAgo)
         #expect(try marks.toggle(4, in: lyrics) == .undone)
         #expect(saved[0].count == 1 && saved[0].lastSavedAt == monthAgo)
@@ -182,7 +182,7 @@ struct PeekModelTests {
         model.toggleSelected()
         #expect(model.feedback == "Underlined" && model.selectedIsSaved)
         model.selectPrevious()
-        #expect(model.selectedIndex == 1)  // Boş satırı atlar.
+        #expect(model.selectedIndex == 1)  // Skips the blank line.
         model.toggleSelected()
         #expect(model.feedback == "2 lines underlined")
         model.toggleSelected()
@@ -228,7 +228,7 @@ struct EncounterTests {
     }
 }
 
-/// Ana dil İngilizce, Türkçe ikinci dil. Testler `-testLanguage en` ile çalışır.
+/// English is the main language, Turkish the second. Tests run with `-testLanguage en`.
 struct LanguageTests {
     @Test func englishIsTheMainLanguage() throws {
         #expect(Bundle.main.developmentLocalization == "en")
@@ -240,7 +240,7 @@ struct LanguageTests {
 }
 
 struct PaletteTests {
-    /// Soldan sağa iki renkli, düz bir kapak üretir.
+    /// Makes a flat cover with two colors, from left to right.
     static func cover(_ left: CGColor, _ right: CGColor) -> CGImage {
         let context = CGContext(data: nil, width: 90, height: 90, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
@@ -253,7 +253,7 @@ struct PaletteTests {
         CGColor(srgbRed: red, green: green, blue: blue, alpha: 1)
     }
 
-    /// En soluk satır bile en parlak kapakta 3:1 kontrastın altına inmemeli.
+    /// Even the dimmest line must not drop below 3:1 contrast on the brightest cover.
     @Test(arguments: [color(1, 1, 1), color(1, 0.95, 0.1), color(0.4, 1, 0.9), color(0, 0, 0)])
     func dimmestLineStaysReadable(color: CGColor) throws {
         let palette = try #require(ArtworkPalette(image: Self.cover(color, color)))
@@ -277,7 +277,7 @@ struct PaletteTests {
     }
 }
 
-/// Gerçek tuşa basmak yerine sistemin göndereceği kısayol olayını üretir.
+/// Creates the shortcut event the system would send, instead of pressing real keys.
 @MainActor
 @Suite(.serialized)
 struct HotKeyTests {
@@ -333,11 +333,11 @@ struct HotKeyTests {
         send(kEventHotKeyReleased, id: id)
         try await Task.sleep(for: .milliseconds(400))
         #expect(peek.model.isPinned && peek.pinnedPanel.isVisible && !peek.panel.isVisible)
-        send(kEventHotKeyPressed, id: id + 2)  // K, sözler köşedeyken de çalışır.
+        send(kEventHotKeyPressed, id: id + 2)  // K also works while the lyrics are in the corner.
         #expect(peek.model.feedback == "Underlined")
 
         send(kEventHotKeyPressed, id: id)
-        #expect(!peek.panel.isVisible)  // Kapatmak için basıldıysa büyük panel yanıp sönmez.
+        #expect(!peek.panel.isVisible)  // If the press is meant to close, the big panel must not flash.
         try await Task.sleep(for: hold + .milliseconds(100))
         #expect(peek.panel.isVisible)
         send(kEventHotKeyReleased, id: id)
@@ -351,7 +351,7 @@ struct HotKeyTests {
     }
 }
 
-/// `SNAPSHOT_DIR` verilirse ekranları PNG olarak yazar.
+/// Writes the screens as PNG files when `SNAPSHOT_DIR` is set.
 @MainActor
 struct Snapshots {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] != nil))
@@ -388,7 +388,7 @@ struct Snapshots {
         try write(collection.environment(\.colorScheme, .dark), "collection-dark", 720, 420, dark: true)
     }
 
-    /// Seçim değişirken çizginin satırlar arasında kaydığını kare kare yazar.
+    /// Writes frame by frame how the stroke glides between lines when the selection changes.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] != nil))
     func renderGlide() throws {
         let model = PeekModel(listening: .preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: .ready, position: 27), store: try LineStore(inMemory: true))
@@ -428,7 +428,7 @@ struct Snapshots {
     }
 }
 
-/// `LIVE_LYRICS=1` verilirse gerçek LRCLIB'e sorar.
+/// Asks the real LRCLIB when `LIVE_LYRICS=1` is set.
 struct LiveLyricsTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["LIVE_LYRICS"] != nil), arguments: [
         Track(uri: "spotify:track:1", title: "Senden Daha Güzel", artist: "Duman", album: "Seni Kendime Sakladım", duration: 249),
@@ -439,9 +439,9 @@ struct LiveLyricsTests {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let result = try await LyricsService(cacheDirectory: folder).lyrics(for: track)
-        guard case .synced(let lyrics) = result else { Issue.record("Bulunamadı: \(track.title)"); return }
+        guard case .synced(let lyrics) = result else { Issue.record("Not found: \(track.title)"); return }
         #expect(lyrics.lines.count > 10 && lyrics.lines.last!.time < track.duration + 5)
-        // Ağ olmadan da diskten gelmeli.
+        // Must come from disk without a network.
         let offline = URLSessionConfiguration.ephemeral
         offline.timeoutIntervalForRequest = 0.001
         #expect(try await LyricsService(session: URLSession(configuration: offline), cacheDirectory: folder).lyrics(for: track) == result)

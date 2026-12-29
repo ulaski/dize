@@ -1,8 +1,8 @@
 import AppKit
 import Carbon
 
-/// Sistem genelinde kısayol. Carbon'u kullanıyoruz çünkü tuşun bırakıldığını da bildiriyor
-/// ve Erişilebilirlik izni istemiyor.
+/// A system-wide shortcut. Uses Carbon because it also reports when the key is released
+/// and does not need the Accessibility permission.
 final class HotKey {
     enum Phase { case pressed, released }
 
@@ -15,7 +15,7 @@ final class HotKey {
     private let id: UInt32
     private var reference: EventHotKeyRef?
 
-    /// Kısayol başka bir uygulama tarafından tutuluyorsa `nil` döner.
+    /// Returns `nil` if another app holds the shortcut.
     init?(keyCode: Int, modifiers: UInt32 = HotKey.controlOption, handler: @escaping (Phase) -> Void) {
         Self.installIfNeeded()
         id = Self.nextID

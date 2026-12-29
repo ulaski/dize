@@ -6,7 +6,7 @@ nonisolated enum LyricsResult: Codable, Equatable, Sendable {
     case unavailable
 }
 
-/// Sözleri LRCLIB'den bulur ve bulduklarını diskte saklar.
+/// Finds lyrics on LRCLIB and keeps what it finds on disk.
 actor LyricsService {
     struct Record: Decodable, Sendable {
         var duration: Double?
@@ -30,7 +30,7 @@ actor LyricsService {
         }
         let result = try await fetch(track)
         memory[track.uri] = result
-        // Bulunamayanları diske yazmıyoruz: söz sonradan eklenmiş olabilir.
+        // Misses are not written to disk: the lyrics may be added later.
         if result != .unavailable { writeCache(result, for: track.uri) }
         return result
     }
@@ -72,7 +72,7 @@ actor LyricsService {
         return record.instrumental == true ? .instrumental : nil
     }
 
-    /// Süresi tutmayan kayıt başka bir versiyondur ve sözleri kayar, o yüzden elenir.
+    /// A record with a different duration is another version whose lyrics would drift, so it is dropped.
     static func bestMatch(in records: [Record], duration: TimeInterval, tolerance: TimeInterval = 3) -> Record? {
         records
             .filter { result(from: $0) != nil }
@@ -81,7 +81,7 @@ actor LyricsService {
             .min { $0.1 < $1.1 }?.0
     }
 
-    /// "Şarkı (feat. X) - 2011 Remaster" → "Şarkı"
+    /// "Song (feat. X) - 2011 Remaster" → "Song"
     static func simplifiedTitle(_ title: String) -> String {
         let featuring = /\s*[\(\[](?:feat|ft|with)\b[^\)\]]*[\)\]]/.ignoresCase()
         let version = /\s+-\s+[^-]*\b(?:remaster(?:ed)?|version|edit|mix|mono|stereo|live|canlı)\b.*$/.ignoresCase()
@@ -101,7 +101,7 @@ actor LyricsService {
     }
 
     private func writeCache(_ result: LyricsResult, for uri: String) {
-        // Önbellek yazılamazsa bir sonraki sefer yeniden indirilir.
+        // If the cache cannot be written, the lyrics are downloaded again next time.
         try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
         try? JSONEncoder().encode(result).write(to: cacheFile(uri), options: .atomic)
     }

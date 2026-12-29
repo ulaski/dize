@@ -7,17 +7,17 @@ nonisolated struct LyricLine: Codable, Equatable, Sendable {
     var isBlank: Bool { text.isEmpty }
 }
 
-/// Zaman damgalı sözler. Satırlar her zaman zamana göre sıralıdır.
+/// Lyrics with timestamps. Lines are always sorted by time.
 nonisolated struct SyncedLyrics: Codable, Equatable, Sendable {
     let lines: [LyricLine]
 
-    /// LRC metnini okur. Zamanlı ve dolu hiçbir satır yoksa `nil` döner.
+    /// Parses LRC text. Returns `nil` if no line has both a time and text.
     init?(lrc: String) {
         let stamp = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/
         let offsetTag = /\[offset:\s*([+-]?\d+)\s*\]/.ignoresCase()
         let wordTag = /<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/
 
-        // LRC'de artı offset sözleri öne çeker.
+        // In LRC, a positive offset makes the lyrics appear earlier.
         let offset = lrc.firstMatch(of: offsetTag).flatMap { Double($0.1) }.map { $0 / 1000 } ?? 0
 
         var parsed: [LyricLine] = []
@@ -39,7 +39,7 @@ nonisolated struct SyncedLyrics: Codable, Equatable, Sendable {
             .map(\.element)
     }
 
-    /// Verilen anda söylenen satır; ilk satırdan önce `nil`.
+    /// The line being sung at the given time; `nil` before the first line.
     func index(at position: TimeInterval) -> Int? {
         var low = 0, high = lines.count
         while low < high {
@@ -49,8 +49,8 @@ nonisolated struct SyncedLyrics: Codable, Equatable, Sendable {
         return low == 0 ? nil : low - 1
     }
 
-    /// Altı çizilecek satır. Tuşa genelde satır geçtikten sonra basıldığı için
-    /// yeni başlamış satır yerine bir öncekini verir.
+    /// The line to underline. The key is usually pressed after a line has passed,
+    /// so if a line has only just started, this returns the one before it.
     func targetIndex(at position: TimeInterval, grace: TimeInterval = 1.2) -> Int? {
         guard let index = index(at: position - grace) ?? index(at: position) else { return nil }
         return lines[index].isBlank ? filledIndex(before: index) : index

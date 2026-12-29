@@ -2,13 +2,13 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Albüm kapağının 3×3 renk özeti. Kapak ne kadar parlak olursa olsun üstüne beyaz yazı
-/// okunacak kadar koyulaştırılır.
+/// A 3×3 color summary of the album cover. However bright the cover is, the colors are darkened
+/// enough for white text to be readable on top.
 nonisolated struct ArtworkPalette: Equatable, Sendable {
-    /// Doğrusal RGB değerleri, sol üstten sağ alta.
+    /// Linear RGB values, from top left to bottom right.
     let colors: [SIMD3<Double>]
 
-    /// Paneldeki en soluk satır (%45 beyaz) bu parlaklıkta hâlâ 3:1 kontrast veriyor.
+    /// At this luminance the dimmest line in the panel (45% white) still has 3:1 contrast.
     static let maximumLuminance = 0.06
     private static let grid = 3
     private static let side = 48
@@ -42,7 +42,7 @@ nonisolated struct ArtworkPalette: Equatable, Sendable {
                 for x in left..<left + cell {
                     let start = (y * side + x) * 4
                     let color = SIMD3(Double(pixels[start]), Double(pixels[start + 1]), Double(pixels[start + 2])) / 255
-                    // Canlı renkler daha çok sayılır, yoksa ortalama hep çamur rengine döner.
+                    // Vivid colors weigh more, otherwise the average always turns muddy.
                     let weight = 0.1 + (color.max() - color.min())
                     sum += Self.linear(color) * weight
                     total += weight

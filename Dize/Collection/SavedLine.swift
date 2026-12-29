@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// Altı çizilen bir satır ya da yan yana birkaç satır. Sözün kendisi saklanır; kaynak kapansa da koleksiyon boşalmaz.
-/// Bütün alanların varsayılanı var, çünkü iCloud eşitlemesi eklenirse bunu şart koşuyor.
+/// An underlined line, or a few lines next to each other. The text itself is stored, so the collection survives even if the source goes away.
+/// Every property has a default because iCloud sync would require it if it is ever added.
 @Model
 final class SavedLine {
     var text: String = ""
@@ -41,7 +41,7 @@ final class LineStore {
         if inMemory {
             configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         } else {
-            // Varsayılan konum başka uygulamalarla ortak, o yüzden kendi klasörümüzü kullanıyoruz.
+            // The default location is shared with other apps, so we use our own folder.
             let folder = URL.applicationSupportDirectory.appending(path: "Dize")
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             configuration = ModelConfiguration(url: folder.appending(path: "Dize.store"))
@@ -64,8 +64,8 @@ final class LineStore {
 
     func save() throws { try context.save() }
 
-    /// Nakarat her seferinde birebir aynı yazılmayabiliyor: büyük harf ve noktalama farkını yok sayar.
-    /// Şarkının dili bilinmediği için I, İ ve ı da i sayılır; "I love" ile "i love" aynı satırdır.
+    /// A chorus is not always written the same way each time, so case and punctuation are ignored.
+    /// The song's language is unknown, so I, İ and ı all count as i; "I love" and "i love" are the same line.
     static func key(_ text: String) -> String {
         String(text.map { "Iİı".contains($0) ? "i" : $0 }).lowercased()
             .split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")

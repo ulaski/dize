@@ -2,8 +2,8 @@ import AppKit
 import Observation
 import OSLog
 
-/// O an ne çaldığını ve sözlerini bilir. Kimse bakmazken Spotify'a sürekli soru sormaz;
-/// yalnızca Spotify "bir şey değişti" dediğinde ya da sözlere bakıldığında yenilenir.
+/// Knows what is playing right now and its lyrics. Doesn't keep asking Spotify while nobody is looking;
+/// it refreshes only when Spotify says "something changed" or when the lyrics are being viewed.
 @Observable
 final class Listening {
     enum Status: Equatable {
@@ -14,7 +14,7 @@ final class Listening {
     private(set) var status: Status = .connecting {
         didSet {
             guard status != oldValue else { return }
-            Self.log.notice("durum: \(String(describing: self.status), privacy: .public)")
+            Self.log.notice("status: \(String(describing: self.status), privacy: .public)")
         }
     }
     private(set) var track: Track?
@@ -37,7 +37,7 @@ final class Listening {
 
     var isPlaying: Bool { snapshot?.isPlaying ?? false }
 
-    /// Çalan yer koleksiyondan az önce elle açıldı.
+    /// The current position was just opened by hand from the collection.
     var wasJustRequested: Bool { Date.now.timeIntervalSince(requestedAt) < 10 }
 
     var position: TimeInterval {
@@ -68,7 +68,7 @@ final class Listening {
             } catch PlayerError.notPermitted {
                 clear(.needsPermission)
             } catch {
-                // Tek seferlik bir aksama elimizdeki sözleri silmesin.
+                // A one-off hiccup should not wipe the lyrics we already have.
                 if track == nil { clear(.unreachable) }
             }
         } while needsAnotherRefresh
@@ -103,7 +103,7 @@ final class Listening {
         status = .loading
         Task {
             let result = try? await service.lyrics(for: newTrack)
-            guard track?.uri == newTrack.uri else { return }  // Bu arada şarkı değişti.
+            guard track?.uri == newTrack.uri else { return }  // The song changed in the meantime.
             switch result {
             case .synced(let found): (lyrics, status) = (found, .ready)
             case .instrumental: status = .instrumental
@@ -117,7 +117,7 @@ final class Listening {
         palette = nil
         guard let url = newTrack.artworkURL else { return }
         Task {
-            // Kapak gelmezse panel düz koyu kalır, sözlere engel olmaz.
+            // Without a cover the panel stays plain dark; the lyrics are not affected.
             guard let (data, _) = try? await URLSession.shared.data(from: url),
                   track?.artworkURL == url else { return }
             palette = ArtworkPalette(imageData: data)
@@ -126,7 +126,7 @@ final class Listening {
 
     #if DEBUG
     static func preview(track: Track, lyrics: SyncedLyrics?, status: Status, position: TimeInterval, palette: ArtworkPalette? = nil) -> Listening {
-        let listening = Listening(player: nil)  // Testler gerçek Spotify'a dokunmasın.
+        let listening = Listening(player: nil)  // Keep tests away from the real Spotify.
         (listening.track, listening.lyrics, listening.status, listening.palette) = (track, lyrics, status, palette)
         listening.snapshot = PlaybackSnapshot(track: track, position: position, isPlaying: false, capturedAt: .now)
         return listening

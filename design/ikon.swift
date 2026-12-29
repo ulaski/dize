@@ -1,10 +1,10 @@
-// Dize ikonunu vektör olarak üretir: swift design/ikon.swift <proje klasörü> [önizleme.png]
+// Generates the Dize icon as vectors: swift design/ikon.swift <project folder> [preview.png]
 import AppKit
 
 typealias Point = (x: Double, y: Double)
 
-/// Tepe ve çukurlardan geçen, her birinde yatay duran yumuşak eğri. Koordinatlar 0–1, y aşağı doğru.
-/// `radius` tepelerin en küçük yarıçapıdır; çizgi kalınlığının yarısından büyük olmalı ki içleri sivrilmesin.
+/// A smooth curve through the peaks and troughs, horizontal at each one. Coordinates are 0–1, y points down.
+/// `radius` is the smallest radius of the peaks; it must be larger than half the line width so their insides don't become pointed.
 func curve(_ points: [Point], size: Double, radius: Double) -> CGMutablePath {
     let path = CGMutablePath()
     func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * size, y: y * size) }
@@ -13,7 +13,7 @@ func curve(_ points: [Point], size: Double, radius: Double) -> CGMutablePath {
         let dx = to.x - from.x, dy = to.y - from.y
         let isLast = index == points.count - 2
         let reach = isLast ? 0.4 * dx : min(max(0.5 * dx, (2 / 3 * abs(dy) * radius).squareRoot()), 0.86 * dx)
-        // Uçlar yatay değil, çizginin gidiş yönünde biter.
+        // The ends are not horizontal; they follow the direction of the line.
         path.addCurve(to: at(to.x, to.y),
                       control1: index == 0 ? at(from.x + 0.3 * dx, from.y + 0.3 * dy) : at(from.x + reach, from.y),
                       control2: isLast ? at(to.x - 0.33 * dx, to.y - 0.55 * dy) : at(to.x - reach, to.y))
@@ -21,7 +21,7 @@ func curve(_ points: [Point], size: Double, radius: Double) -> CGMutablePath {
     return path
 }
 
-/// Eğriyi verilen x'te ikiye böler.
+/// Splits the curve in two at the given x.
 func split(_ path: CGPath, at x: Double) -> (CGPath, CGPath) {
     var samples: [CGPoint] = [], last = CGPoint.zero
     path.applyWithBlock { element in
@@ -46,7 +46,7 @@ func split(_ path: CGPath, at x: Double) -> (CGPath, CGPath) {
     return (line(samples[...cut]), line(samples[cut...]))
 }
 
-/// Çizgiyi dolu şekle çevirir. Yalnızca dış uç yuvarlaktır, renklerin birleştiği yer düzdür.
+/// Turns the line into a filled shape. Only the outer end is round; the seam between the colors is flat.
 func outline(_ path: CGPath, width: Double, roundCap: CGPoint) -> CGPath {
     let body = path.copy(strokingWithWidth: width, lineCap: .butt, lineJoin: .round, miterLimit: 10)
     let cap = CGPath(ellipseIn: CGRect(x: roundCap.x - width / 2, y: roundCap.y - width / 2, width: width, height: width), transform: nil)
@@ -71,7 +71,7 @@ func svg(_ path: CGPath, size: Double, fill: String) -> String {
     return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"\(s)\" height=\"\(s)\" viewBox=\"0 0 \(s) \(s)\"><path fill=\"\(fill)\" d=\"\(d)\"/></svg>\n"
 }
 
-// MARK: - Uygulama ikonu
+// MARK: - App icon
 
 let size = 1024.0, width = 60.0
 let points: [Point] = [(0.122, 0.596), (0.242, 0.368), (0.333, 0.632), (0.421, 0.453), (0.496, 0.603), (0.562, 0.509), (0.669, 0.586), (0.881, 0.524)]
@@ -80,14 +80,14 @@ let (wave, underline) = split(line, at: 0.611 * size)
 let waveShape = outline(wave, width: width, roundCap: CGPoint(x: points[0].x * size, y: points[0].y * size))
 let underlineShape = outline(underline, width: width, roundCap: CGPoint(x: points.last!.x * size, y: points.last!.y * size))
 
-// MARK: - Menü çubuğu simgesi (küçük boy için iki dalga)
+// MARK: - Menu bar icon (two waves for the small size)
 
 let menuSize = 18.0
 let menuPoints: [Point] = [(0.05, 0.64), (0.22, 0.24), (0.37, 0.76), (0.51, 0.42), (0.67, 0.68), (0.95, 0.57)]
 let menuLine = curve(menuPoints, size: menuSize, radius: 0.07)
 let menuShape = menuLine.copy(strokingWithWidth: 1.8, lineCap: .round, lineJoin: .round, miterLimit: 10).normalized(using: .winding)
 
-// MARK: - Dosyalar
+// MARK: - Files
 
 let root = URL(fileURLWithPath: CommandLine.arguments[1])
 func write(_ text: String, _ path: String) throws {
@@ -126,7 +126,7 @@ try write("""
 """, "Dize/Assets.xcassets/MenuIcon.imageset/Contents.json")
 try write("{ \"info\" : { \"author\" : \"xcode\", \"version\" : 1 } }\n", "Dize/Assets.xcassets/Contents.json")
 
-// MARK: - Önizleme
+// MARK: - Preview
 
 guard CommandLine.arguments.count > 2 else { exit(0) }
 let sheet = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1400, pixelsHigh: 640, bitsPerSample: 8, samplesPerPixel: 4,

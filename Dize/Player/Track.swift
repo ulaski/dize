@@ -8,7 +8,7 @@ nonisolated struct Track: Equatable, Sendable {
     var duration: TimeInterval
     var artworkURL: URL?
 
-    /// Reklam ve podcast'lerin sözü olmaz.
+    /// Ads and podcasts have no lyrics.
     var isSong: Bool { uri.hasPrefix("spotify:track:") || uri.hasPrefix("spotify:local:") }
 }
 

@@ -2,18 +2,18 @@ import AppKit
 import Carbon
 import OSLog
 
-/// Spotify'la Apple Event'ler üzerinden konuşur. Olaylar yanıt gelene kadar beklettiği
-/// için hepsi ayrı bir kuyrukta çalışır, arayüzü dondurmaz. İzni ilk olay kendiliğinden
-/// sorar.
+/// Talks to Spotify through Apple Events. Events block until they are answered, so they all
+/// run on a separate queue and never freeze the interface. The first event triggers the
+/// permission prompt by itself.
 ///
-/// Hedef bundle kimliğiyle değil süreç numarasıyla seçilir: macOS kapanmış bir Spotify'ın
-/// kaydını tutmaya devam edebiliyor ve kimlikle gönderilen olaylar o ölü kayda gidiyor.
+/// The target is chosen by process ID, not bundle ID: macOS can keep the registration of a
+/// Spotify that has quit, and events addressed by bundle ID go to that dead entry.
 nonisolated final class SpotifyPlayer: Sendable {
     static let bundleID = "com.spotify.client"
     static let stateChanged = Notification.Name("com.spotify.client.PlaybackStateChanged")
 
     private static let log = Logger(subsystem: "app.dize.Dize", category: "spotify")
-    /// İlk istek izin penceresinin yanıtlanmasını da bekler, o yüzden süresi uzun.
+    /// The first request also waits for the permission prompt to be answered, so it gets a long timeout.
     private static let hasAnswered = OSAllocatedUnfairLock(initialState: false)
     private let queue = DispatchQueue(label: "Dize.Spotify", qos: .userInitiated)
 
@@ -30,7 +30,7 @@ nonisolated final class SpotifyPlayer: Sendable {
         }
     }
 
-    /// Şarkıyı açar, yüklenmesini bekler ve verilen saniyeye gider.
+    /// Opens the song, waits for it to load and jumps to the given time.
     func play(uri: String, at time: TimeInterval) async throws {
         if !Self.isRunning { try await Self.launch() }
         try await run {
@@ -42,12 +42,12 @@ nonisolated final class SpotifyPlayer: Sendable {
             let isLoaded = try Self.waitUntil(seconds: 5) {
                 guard try Self.get("pPlS")?.enumCodeValue == Self.code("kPSP"),
                       let now = try Self.currentTrack() else { return false }
-                // Spotify aynı şarkıyı bölgeye göre başka bir kimlikle çalabiliyor.
+                // Spotify may play the same song under a different ID depending on the region.
                 return now.uri == uri || now.uri != previous?.uri
             }
-            // Yanlış şarkıyı ileri sarmaktansa vazgeç.
+            // Give up rather than seek in the wrong song.
             guard isLoaded else { throw PlayerError.failed(errAETimeout) }
-            // Yeni açılan şarkı ilk konum isteğini yutabildiği için sonucu kontrol ediyoruz.
+            // A song that has just opened can swallow the first position request, so we check the result.
             for _ in 0..<4 {
                 try Self.set("pPos", to: NSAppleEventDescriptor(double: time))
                 Thread.sleep(forTimeInterval: 0.25)
@@ -90,7 +90,7 @@ nonisolated final class SpotifyPlayer: Sendable {
             title: try get("pnam", of: current)?.stringValue ?? "",
             artist: try get("pArt", of: current)?.stringValue ?? "",
             album: try get("pAlb", of: current)?.stringValue ?? "",
-            // Sözlük "saniye" diyor ama Spotify milisaniye gönderiyor.
+            // The scripting dictionary says seconds, but Spotify sends milliseconds.
             duration: duration > 10_000 ? duration / 1000 : duration,
             artworkURL: try get("aUrl", of: current)?.stringValue.flatMap(URL.init(string:))
         )
@@ -128,7 +128,7 @@ nonisolated final class SpotifyPlayer: Sendable {
             hasAnswered.withLock { $0 = true }
         } catch {
             let status = (error as NSError).code
-            log.error("\(suite, privacy: .public)/\(id, privacy: .public) başarısız: \(status)")
+            log.error("\(suite, privacy: .public)/\(id, privacy: .public) failed: \(status)")
             switch status {
             case errAEEventNotPermitted: throw PlayerError.notPermitted
             case procNotFound, connectionInvalid: throw PlayerError.notRunning

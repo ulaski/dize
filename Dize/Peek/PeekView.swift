@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Kalemle çizilmiş gibi hafif kavisli bir çizgi.
+/// A slightly curved line, as if drawn with a pen.
 nonisolated struct PenStroke: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
@@ -90,7 +90,7 @@ extension Listening.Status {
     }
 }
 
-/// Kapağın renklerinden yumuşak bir zemin.
+/// A soft background made from the cover's colors.
 private struct AlbumBackdrop: View {
     let palette: ArtworkPalette
 
@@ -99,13 +99,13 @@ private struct AlbumBackdrop: View {
             width: 3, height: 3,
             points: [[0, 0], [0.5, 0], [1, 0], [0, 0.5], [0.55, 0.45], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
             colors: palette.colors.map { Color(.sRGBLinear, red: $0.x, green: $0.y, blue: $0.z) })
-        // Yazının arkası koyu, renk sağa doğru açılıyor.
+        // Dark behind the text, with the color opening up towards the right.
         .overlay(LinearGradient(colors: [.black.opacity(0.5), .black.opacity(0.3), .clear],
                                 startPoint: .leading, endPoint: .trailing))
     }
 }
 
-/// Panellerin ortak zemini: kapağın renkleri, kapak yoksa düz koyu.
+/// The background shared by the panels: the cover's colors, or plain dark without a cover.
 struct PanelBackground: View {
     let palette: ArtworkPalette?
     let radius: CGFloat
@@ -126,7 +126,7 @@ struct PanelBackground: View {
     }
 }
 
-/// Köşede açık duran küçük sözler. Sürüklenebilir, üzerine gelince kapatma düğmesi çıkar.
+/// The small lyrics that stay open in the corner. Draggable, with a close button on hover.
 struct PinnedView: View {
     static let size = NSSize(width: 440, height: 172)
 
@@ -199,7 +199,7 @@ private struct LyricLines: View {
         .overlayPreferenceValue(SelectionBounds.self, alignment: .topLeading) { bounds in
             GeometryReader { proxy in
                 if let rect = bounds.map({ proxy[$0] }) {
-                    // Tek bir çizgi: seçim değişince yeni satıra kayar, yok olup yeniden belirmez.
+                    // A single stroke: it glides to the new line when the selection changes instead of vanishing and reappearing.
                     PenStroke()
                         .stroke(Color.pen.opacity(0.9), style: .init(lineWidth: 2, lineCap: .round, dash: [1, 5]))
                         .frame(width: rect.width, height: size / 4)

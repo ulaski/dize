@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @ObservationIgnored private var window: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Testler uygulamanın içinde çalışır; gerçek koleksiyona ve kısayola dokunmasınlar.
+        // Tests run inside the app; keep them away from the real collection and shortcut.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         do {
             let store = try LineStore()
@@ -77,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !wasOpenedAtLogin { showCollection() }
     }
 
-    /// Oturum açılırken başlatıldıysa pencereyle karşılamaz, sessizce menü çubuğunda bekler.
+    /// When opened at login, waits quietly in the menu bar instead of showing the window.
     private var wasOpenedAtLogin: Bool {
         let event = NSAppleEventManager.shared().currentAppleEvent
         return event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)

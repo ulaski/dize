@@ -2,8 +2,8 @@ import AppKit
 import SwiftData
 import SwiftUI
 
-/// Eskiden altını çizdiğin satır şarkıda gelince kısacık gösterir. Sürekli Spotify'ı
-/// yoklamaz: sıradaki satırın saniyesine kadar uyur, uyanınca konumu bir kez doğrular.
+/// Briefly shows a line you underlined in the past when the song reaches it. Does not poll
+/// Spotify: it sleeps until the next line is due, then checks the position once on waking.
 final class EncounterController {
     private let listening: Listening
     private let store: LineStore
@@ -36,7 +36,7 @@ final class EncounterController {
                     self.isVerifying = true
                     await self.listening.refresh()
                     self.isVerifying = false
-                    // Bu arada ileri geri sarıldıysa yeniden hesapla.
+                    // If the song was scrubbed in the meantime, work it out again.
                     guard self.listening.track?.uri == line.trackURI,
                           abs(self.listening.position - line.time) < 2 else { continue }
                 }
@@ -51,7 +51,7 @@ final class EncounterController {
         return Self.next(in: store.passages(trackURI: track.uri), position: listening.position, now: .now) { lastShown[$0.persistentModelID] }
     }
 
-    /// Sıradaki karşılaşma. Aynı gün çizilenler ve bugün zaten gösterilenler atlanır.
+    /// The next encounter. Skips lines underlined today and lines already shown today.
     static func next(in lines: [SavedLine], position: TimeInterval, now: Date, lastShown: (SavedLine) -> Date?) -> SavedLine? {
         lines.filter { line in
             line.time > position - 1
@@ -64,7 +64,7 @@ final class EncounterController {
     static func message(savedAt: Date, now: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
         formatter.dateTimeStyle = .named
-        // Gün sayısı saate göre değil takvime göre: dün gece çizilen "yesterday"dir.
+        // Count days by the calendar, not by hours: a line underlined last night is "yesterday".
         let calendar = Calendar.current
         let when = formatter.localizedString(for: calendar.startOfDay(for: savedAt), relativeTo: calendar.startOfDay(for: now))
         return String(localized: "You underlined this \(when)")
