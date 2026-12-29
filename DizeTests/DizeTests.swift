@@ -122,6 +122,12 @@ struct UnderlineTests {
         #expect(saved[0].count == 1 && saved[0].lastSavedAt == monthAgo)
     }
 
+    @Test func sameLineInAnyLanguage() {
+        #expect(LineStore.key("I love it, I do") == LineStore.key("i love it I do!"))
+        #expect(LineStore.key("IŞIKLAR İçinde") == LineStore.key("ışıklar içinde"))
+        #expect(LineStore.key("I love it") != LineStore.key("I loved it"))
+    }
+
     @Test func survivesDeletionFromCollection() throws {
         let marks = listen()
         _ = try marks.toggle(1, in: lyrics)
@@ -174,13 +180,13 @@ struct PeekModelTests {
         model.begin()
         #expect(model.currentIndex == 3 && model.selectedIndex == 3)
         model.toggleSelected()
-        #expect(model.feedback == "Altını çizdin" && model.selectedIsSaved)
+        #expect(model.feedback == "Underlined" && model.selectedIsSaved)
         model.selectPrevious()
         #expect(model.selectedIndex == 1)  // Boş satırı atlar.
         model.toggleSelected()
-        #expect(model.feedback == "2 satırın altını çizdin")
+        #expect(model.feedback == "2 lines underlined")
         model.toggleSelected()
-        #expect(model.feedback == "Geri aldın" && !model.isSaved(lyrics.lines[1]) && model.isSaved(lyrics.lines[3]))
+        #expect(model.feedback == "Undone" && !model.isSaved(lyrics.lines[1]) && model.isSaved(lyrics.lines[3]))
         clock.now += PeekModel.selectionLifetime + 0.1
         model.tick()
         #expect(model.selectedIndex == 3 && model.feedback == nil)
@@ -217,8 +223,19 @@ struct EncounterTests {
         let calendar = Calendar.current
         let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: .now)!
         let lastNight = calendar.date(byAdding: .hour, value: -13, to: noon)!
-        #expect(EncounterController.message(savedAt: lastNight, now: noon) == "Bunu dün çizmiştin")
-        #expect(EncounterController.message(savedAt: calendar.date(byAdding: .month, value: -3, to: noon)!, now: noon) == "Bunu 3 ay önce çizmiştin")
+        #expect(EncounterController.message(savedAt: lastNight, now: noon) == "You underlined this yesterday")
+        #expect(EncounterController.message(savedAt: calendar.date(byAdding: .month, value: -3, to: noon)!, now: noon) == "You underlined this 3 months ago")
+    }
+}
+
+/// Ana dil İngilizce, Türkçe ikinci dil. Testler `-testLanguage en` ile çalışır.
+struct LanguageTests {
+    @Test func englishIsTheMainLanguage() throws {
+        #expect(Bundle.main.developmentLocalization == "en")
+        #expect(Set(Bundle.main.localizations).subtracting(["Base"]) == ["en", "tr"])
+        #expect(Bundle.preferredLocalizations(from: Bundle.main.localizations, forPreferences: ["de-DE"]).first == "en")
+        let turkish = try #require(Bundle.main.path(forResource: "tr", ofType: "lproj").flatMap(Bundle.init(path:)))
+        #expect(turkish.localizedString(forKey: "Open Collection", value: nil, table: nil) == "Koleksiyonu Aç")
     }
 }
 
@@ -289,7 +306,7 @@ struct HotKeyTests {
         send(kEventHotKeyPressed, id: id)
         #expect(peek.panel.isVisible && !peek.panel.isKeyWindow)
         send(kEventHotKeyPressed, id: id + 2)  // K
-        #expect(peek.model.feedback == "Altını çizdin")
+        #expect(peek.model.feedback == "Underlined")
         try await Task.sleep(for: hold)
         send(kEventHotKeyReleased, id: id)
         try await Task.sleep(for: .milliseconds(500))
@@ -317,7 +334,7 @@ struct HotKeyTests {
         try await Task.sleep(for: .milliseconds(400))
         #expect(peek.model.isPinned && peek.pinnedPanel.isVisible && !peek.panel.isVisible)
         send(kEventHotKeyPressed, id: id + 2)  // K, sözler köşedeyken de çalışır.
-        #expect(peek.model.feedback == "Altını çizdin")
+        #expect(peek.model.feedback == "Underlined")
 
         send(kEventHotKeyPressed, id: id)
         #expect(!peek.panel.isVisible)  // Kapatmak için basıldıysa büyük panel yanıp sönmez.
@@ -358,7 +375,7 @@ struct Snapshots {
             model.begin()
             try write(PeekView(model: model), "peek-\(name)", 740, 440)
             try write(PinnedView(model: model) {}, "pinned-\(name)", 440, 172)
-            try write(EncounterView(lines: ["Birinci satır", "İkinci satır"], message: "Bunu 3 ay önce çizmiştin", palette: ArtworkPalette(image: cover)), "encounter-\(name)", 440, 200)
+            try write(EncounterView(lines: ["Birinci satır", "İkinci satır"], message: EncounterController.message(savedAt: monthAgo, now: .now), palette: ArtworkPalette(image: cover)), "encounter-\(name)", 440, 200)
         }
         let missing = PeekModel(listening: .preview(track: song, lyrics: nil, status: .noSyncedLyrics, position: 0), store: store)
         try write(PeekView(model: missing).background(.indigo.gradient), "peek-missing", 740, 440)

@@ -1,0 +1,576 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%lld lines underlined": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld satırın altını çizdin"
+          }
+        }
+      }
+    },
+    "%lld times": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld kez"
+          }
+        }
+      }
+    },
+    "Add Note…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not Ekle…"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vazgeç"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        }
+      }
+    },
+    "Connecting to Spotify. If macOS asks for permission, allow it.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify'a bağlanılıyor. İzin penceresi çıktıysa onayla."
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopyala"
+          }
+        }
+      }
+    },
+    "Couldn’t load the lyrics. Check your internet connection.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözlere ulaşılamadı. İnternet bağlantını kontrol et."
+          }
+        }
+      }
+    },
+    "Couldn’t save: %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilemedi: %@"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil"
+          }
+        }
+      }
+    },
+    "Delete this from your collection?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu satır koleksiyonundan silinsin mi?"
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sil…"
+          }
+        }
+      }
+    },
+    "Dize doesn’t have permission to use Spotify. You can allow it in System Settings › Privacy & Security › Automation.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dize'nin Spotify'ı kullanmasına izin yok. Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon bölümünden açabilirsin."
+          }
+        }
+      }
+    },
+    "Dize needs your permission to see what’s playing in Spotify.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dize'nin Spotify'ı görmesine izin vermen gerekiyor."
+          }
+        }
+      }
+    },
+    "Edit Note…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notu Düzenle…"
+          }
+        }
+      }
+    },
+    "Export as Markdown…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markdown Olarak Dışa Aktar…"
+          }
+        }
+      }
+    },
+    "Go back a line while the lyrics are open.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözler açıkken bir önceki satıra geç."
+          }
+        }
+      }
+    },
+    "Hold to see the lyrics, let go to hide them.\nTap to keep them in the corner.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basılı tut, sözler görünsün. Bırakınca kaybolur.\nKısa basarsan köşede açık kalır."
+          }
+        }
+      }
+    },
+    "Hold ⌃⌥L for lyrics": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözler için ⌃⌥L basılı tut"
+          }
+        }
+      }
+    },
+    "Keep Lyrics in Corner": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri Köşede Tut"
+          }
+        }
+      }
+    },
+    "Looking for lyrics…": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözler aranıyor…"
+          }
+        }
+      }
+    },
+    "Lyrics, song, artist": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Söz, şarkı, sanatçı"
+          }
+        }
+      }
+    },
+    "Most Underlined": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Çok Çizilenler"
+          }
+        }
+      }
+    },
+    "My Underlines": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altını Çizdiklerim"
+          }
+        }
+      }
+    },
+    "No synced lyrics found for this song.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu şarkının zamanlı sözleri bulunamadı."
+          }
+        }
+      }
+    },
+    "Nothing is playing right now.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an bir şey çalmıyor."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamam"
+          }
+        }
+      }
+    },
+    "Open Automation Settings": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otomasyon Ayarlarını Aç"
+          }
+        }
+      }
+    },
+    "Open Collection": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koleksiyonu Aç"
+          }
+        }
+      }
+    },
+    "Open at Login": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac Açılınca Başlat"
+          }
+        }
+      }
+    },
+    "Play from This Line": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Satırdan Çal"
+          }
+        }
+      }
+    },
+    "Plays from this line in Spotify": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify'da bu satırdan çalar"
+          }
+        }
+      }
+    },
+    "Quit Dize": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dize'den Çık"
+          }
+        }
+      }
+    },
+    "Recently Underlined": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son Çizilenler"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Show Underlined Lines When They Come Up": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çizdiğin Satır Gelince Göster"
+          }
+        }
+      }
+    },
+    "Sort By": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırala"
+          }
+        }
+      }
+    },
+    "Spotify couldn’t be opened.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify açılamadı."
+          }
+        }
+      }
+    },
+    "Spotify didn’t play the song. Try again in a moment.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify şarkıyı çalmadı. Birazdan tekrar dene."
+          }
+        }
+      }
+    },
+    "Spotify didn’t respond. Try again in a moment.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify cevap vermedi. Birazdan tekrar dene."
+          }
+        }
+      }
+    },
+    "Spotify isn’t open.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify açık değil."
+          }
+        }
+      }
+    },
+    "That Didn’t Work": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olmadı"
+          }
+        }
+      }
+    },
+    "The collection couldn’t be opened": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koleksiyon açılamadı"
+          }
+        }
+      }
+    },
+    "This song is instrumental.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu şarkı enstrümantal."
+          }
+        }
+      }
+    },
+    "Underline the lines you love.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoşuna giden satırın altını çiz."
+          }
+        }
+      }
+    },
+    "Underline the selected line, press again to undo.\nLines next to each other become one passage.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçili satırın altını çiz, tekrar basınca geri al.\nYan yana satırlar tek bölüm olur."
+          }
+        }
+      }
+    },
+    "Underlined": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altını çizdin"
+          }
+        }
+      }
+    },
+    "Underlined %lld times": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. kez altını çizdin"
+          }
+        }
+      }
+    },
+    "Undone": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri aldın"
+          }
+        }
+      }
+    },
+    "What’s playing isn’t a song.": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an çalan bir şarkı değil."
+          }
+        }
+      }
+    },
+    "While a song is playing in Spotify:": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotify'da bir şarkı çalarken:"
+          }
+        }
+      }
+    },
+    "Why did you underline this?": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neden altını çizdin?"
+          }
+        }
+      }
+    },
+    "You underlined this %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunu %@ çizmiştin"
+          }
+        }
+      }
+    },
+    "previous line": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "önceki satır"
+          }
+        }
+      }
+    },
+    "underline": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "altını çiz"
+          }
+        }
+      }
+    },
+    "undo": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geri al"
+          }
+        }
+      }
+    },
+    "⌃⌥L is in use by another app": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃⌥L başka bir uygulamada kullanılıyor"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -54,8 +54,8 @@ struct PeekView: View {
                 Text(feedback).foregroundStyle(Color.pen)
             } else if model.listening.status == .ready {
                 HStack(spacing: 6) {
-                    KeyCap("J"); Text("önceki satır")
-                    KeyCap("K").padding(.leading, 8); Text(model.selectedIsSaved ? "geri al" : "altını çiz")
+                    KeyCap("J"); Text("previous line")
+                    KeyCap("K").padding(.leading, 8); Text(model.selectedIsSaved ? "undo" : "underline")
                 }
                 .fixedSize()
             }
@@ -76,16 +76,16 @@ struct PeekView: View {
 extension Listening.Status {
     var message: String {
         switch self {
-        case .connecting: "Spotify'a bağlanılıyor. İzin penceresi çıktıysa onayla."
-        case .notRunning: "Spotify açık değil."
-        case .needsPermission: "Dize'nin Spotify'ı görmesine izin yok. Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon bölümünden açabilirsin."
-        case .silent: "Şu an bir şey çalmıyor."
-        case .notASong: "Şu an çalan bir şarkı değil."
-        case .unreachable: "Spotify cevap vermedi. Birazdan tekrar dene."
-        case .loading, .ready: "Sözler aranıyor…"
-        case .instrumental: "Bu şarkı enstrümantal."
-        case .noSyncedLyrics: "Bu şarkının zamanlı sözleri bulunamadı."
-        case .offline: "Sözlere ulaşılamadı. İnternet bağlantını kontrol et."
+        case .connecting: String(localized: "Connecting to Spotify. If macOS asks for permission, allow it.")
+        case .notRunning: String(localized: "Spotify isn’t open.")
+        case .needsPermission: String(localized: "Dize doesn’t have permission to use Spotify. You can allow it in System Settings › Privacy & Security › Automation.")
+        case .silent: String(localized: "Nothing is playing right now.")
+        case .notASong: String(localized: "What’s playing isn’t a song.")
+        case .unreachable: String(localized: "Spotify didn’t respond. Try again in a moment.")
+        case .loading, .ready: String(localized: "Looking for lyrics…")
+        case .instrumental: String(localized: "This song is instrumental.")
+        case .noSyncedLyrics: String(localized: "No synced lyrics found for this song.")
+        case .offline: String(localized: "Couldn’t load the lyrics. Check your internet connection.")
         }
     }
 }
@@ -146,7 +146,7 @@ struct PinnedView: View {
             }
             Spacer(minLength: 8)
             HStack(spacing: 12) {
-                if let track = model.listening.track { Text("\(track.title) · \(track.artist)").lineLimit(1) }
+                if let track = model.listening.track { Text(verbatim: "\(track.title) · \(track.artist)").lineLimit(1) }
                 Spacer(minLength: 0)
                 if let feedback = model.feedback { Text(feedback).foregroundStyle(Color.pen).fixedSize() }
             }
@@ -160,7 +160,7 @@ struct PinnedView: View {
         .background { PanelBackground(palette: model.listening.palette, radius: 18) }
         .overlay(alignment: .topTrailing) {
             if isHovering {
-                Button("Kapat", systemImage: "xmark", action: close)
+                Button("Close", systemImage: "xmark", action: close)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .bold))

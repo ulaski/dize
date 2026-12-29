@@ -65,8 +65,9 @@ final class LineStore {
     func save() throws { try context.save() }
 
     /// Nakarat her seferinde birebir aynı yazılmayabiliyor: büyük harf ve noktalama farkını yok sayar.
+    /// Şarkının dili bilinmediği için I, İ ve ı da i sayılır; "I love" ile "i love" aynı satırdır.
     static func key(_ text: String) -> String {
-        text.lowercased(with: Locale(identifier: "tr_TR"))
+        String(text.map { "Iİı".contains($0) ? "i" : $0 }).lowercased()
             .split { !$0.isLetter && !$0.isNumber }.joined(separator: " ")
     }
 }

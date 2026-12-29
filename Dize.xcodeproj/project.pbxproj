@@ -16,9 +16,9 @@
 				};
 			};
 			buildConfigurationList = D10000000000000000000030;
-			developmentRegion = tr;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (tr, Base);
+			knownRegions = (en, tr, Base);
 			mainGroup = D10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
@@ -116,7 +116,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dize, çalan şarkıyı ve saniyesini öğrenmek ve seçtiğin satırdan çalmak için Spotify'a bağlanır.";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dize connects to Spotify to see which song is playing and to play from the lines you choose.";
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dize.Dize;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -137,7 +138,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dize, çalan şarkıyı ve saniyesini öğrenmek ve seçtiğin satırdan çalmak için Spotify'a bağlanır.";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Dize connects to Spotify to see which song is playing and to play from the lines you choose.";
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dize.Dize;
 				PRODUCT_NAME = "$(TARGET_NAME)";

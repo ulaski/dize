@@ -2,7 +2,10 @@ import SwiftData
 import SwiftUI
 
 struct CollectionView: View {
-    enum Order: String, CaseIterable { case recent = "Son çizilenler", often = "En çok çizilenler" }
+    enum Order: CaseIterable {
+        case recent, often
+        var title: LocalizedStringKey { self == .recent ? "Recently Underlined" : "Most Underlined" }
+    }
 
     let listening: Listening
     @Environment(\.modelContext) private var context
@@ -32,11 +35,11 @@ struct CollectionView: View {
                         ForEach(shown) { line in
                             SavedLineRow(line: line) { play(line) }
                                 .contextMenu {
-                                    Button("Bu Satırdan Çal") { play(line) }
-                                    Button(line.note.isEmpty ? "Not Ekle…" : "Notu Düzenle…") { editing = line }
-                                    Button("Kopyala") { copy(line) }
+                                    Button("Play from This Line") { play(line) }
+                                    Button(line.note.isEmpty ? "Add Note…" : "Edit Note…") { editing = line }
+                                    Button("Copy") { copy(line) }
                                     Divider()
-                                    Button("Sil…", role: .destructive) { deleting = line }
+                                    Button("Delete…", role: .destructive) { deleting = line }
                                 }
                         }
                     }
@@ -49,19 +52,19 @@ struct CollectionView: View {
         }
         .frame(minWidth: 520, minHeight: 420)
         .navigationTitle("Dize")
-        .searchable(text: $search, prompt: "Söz, şarkı, sanatçı")
+        .searchable(text: $search, prompt: "Lyrics, song, artist")
         .toolbar {
-            Picker("Sırala", selection: $order) {
-                ForEach(Order.allCases, id: \.self) { Text($0.rawValue) }
+            Picker("Sort By", selection: $order) {
+                ForEach(Order.allCases, id: \.self) { Text($0.title) }
             }
         }
         .sheet(item: $editing) { NoteEditor(line: $0) }
-        .confirmationDialog("Bu satır koleksiyonundan silinsin mi?", isPresented: .constant(deleting != nil), presenting: deleting) { line in
-            Button("Sil", role: .destructive) { context.delete(line); save(); deleting = nil }
-            Button("Vazgeç", role: .cancel) { deleting = nil }
+        .confirmationDialog("Delete this from your collection?", isPresented: .constant(deleting != nil), presenting: deleting) { line in
+            Button("Delete", role: .destructive) { context.delete(line); save(); deleting = nil }
+            Button("Cancel", role: .cancel) { deleting = nil }
         } message: { Text($0.text) }
-        .alert("Olmadı", isPresented: .constant(problem != nil), presenting: problem) { _ in
-            Button("Tamam") { problem = nil }
+        .alert("That Didn’t Work", isPresented: .constant(problem != nil), presenting: problem) { _ in
+            Button("OK") { problem = nil }
         } message: { Text($0) }
     }
 
@@ -70,11 +73,11 @@ struct CollectionView: View {
             do {
                 try await listening.play(line.trackURI, at: line.time)
             } catch PlayerError.notRunning {
-                problem = "Spotify açılamadı."
+                problem = String(localized: "Spotify couldn’t be opened.")
             } catch PlayerError.notPermitted {
-                problem = "Dize'nin Spotify'ı kullanmasına izin yok. Sistem Ayarları › Gizlilik ve Güvenlik › Otomasyon bölümünden açabilirsin."
+                problem = String(localized: "Dize doesn’t have permission to use Spotify. You can allow it in System Settings › Privacy & Security › Automation.")
             } catch {
-                problem = "Spotify şarkıyı çalmadı. Birazdan tekrar dene."
+                problem = String(localized: "Spotify didn’t play the song. Try again in a moment.")
             }
         }
     }
@@ -115,11 +118,11 @@ struct SavedLineRow: View {
                     Artwork(url: line.artworkURL, size: 22)
                     Text("\(Text(line.title).foregroundStyle(.primary)) \(line.artist)").lineLimit(1)
                     Spacer(minLength: 12)
-                    if line.count > 1 { Text("\(line.count) kez") }
+                    if line.count > 1 { Text("\(line.count) times") }
                     if isHovering {
                         Label(MarkdownExport.timestamp(line.time), systemImage: "play.fill").foregroundStyle(.primary)
                     } else {
-                        Text(line.lastSavedAt, format: .dateTime.day().month().year().locale(Locale(identifier: "tr_TR")))
+                        Text(line.lastSavedAt, format: .dateTime.day().month().year())
                     }
                 }
                 .font(.system(size: 13))
@@ -133,7 +136,7 @@ struct SavedLineRow: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
-        .accessibilityHint("Spotify'da bu satırdan çalar")
+        .accessibilityHint("Plays from this line in Spotify")
     }
 }
 
@@ -146,11 +149,11 @@ private struct NoteEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(line.text).font(.system(size: 18, weight: .semibold, design: .serif))
-            TextField("Neden altını çizdin?", text: $note, axis: .vertical).lineLimit(3...6)
+            TextField("Why did you underline this?", text: $note, axis: .vertical).lineLimit(3...6)
             HStack {
                 Spacer()
-                Button("Vazgeç", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Kaydet") {
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Save") {
                     line.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
                     try? context.save()
                     dismiss()
@@ -169,22 +172,22 @@ struct CollectionEmptyView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Hoşuna giden satırın altını çiz.")
+            Text("Underline the lines you love.")
                 .font(.system(size: 28, weight: .semibold, design: .serif))
                 .overlay(alignment: .bottom) {
                     PenStroke().stroke(Color.pen, style: .init(lineWidth: 3, lineCap: .round)).frame(height: 7).offset(y: 6)
                 }
                 .padding(.bottom, 6)
-            Text("Spotify'da bir şarkı çalarken:").foregroundStyle(.secondary)
+            Text("While a song is playing in Spotify:").foregroundStyle(.secondary)
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                GridRow { HStack(spacing: 4) { KeyCap("⌃"); KeyCap("⌥"); KeyCap("L") }; Text("Basılı tut, sözler görünsün. Bırakınca kaybolur.\nKısa basarsan köşede açık kalır.") }
-                GridRow { KeyCap("J"); Text("Sözler açıkken bir önceki satıra geç.") }
-                GridRow { KeyCap("K"); Text("Seçili satırın altını çiz, tekrar basınca geri al.\nYan yana satırlar tek bölüm olur.") }
+                GridRow { HStack(spacing: 4) { KeyCap("⌃"); KeyCap("⌥"); KeyCap("L") }; Text("Hold to see the lyrics, let go to hide them.\nTap to keep them in the corner.") }
+                GridRow { KeyCap("J"); Text("Go back a line while the lyrics are open.") }
+                GridRow { KeyCap("K"); Text("Underline the selected line, press again to undo.\nLines next to each other become one passage.") }
             }
             if status == .needsPermission {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Dize'nin Spotify'ı görmesine izin vermen gerekiyor.")
-                    Button("Otomasyon Ayarlarını Aç") {
+                    Text("Dize needs your permission to see what’s playing in Spotify.")
+                    Button("Open Automation Settings") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
                     }
                 }

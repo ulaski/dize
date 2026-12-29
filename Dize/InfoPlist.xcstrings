@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAppleEventsUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dize connects to Spotify to see which song is playing and to play from the lines you choose."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dize, çalan şarkıyı ve saniyesini öğrenmek ve seçtiğin satırdan çalmak için Spotify'a bağlanır."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

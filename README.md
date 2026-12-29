@@ -1,40 +1,45 @@
 # Dize
 
-Spotify'da çalan şarkının sözlerine, Spotify'a geçmeden bak. Hoşuna giden satırın altını çiz, sonra o satırdan tekrar dinle.
+See the lyrics of the song playing in Spotify without switching to Spotify. Underline the lines you love, then replay the song from any of them.
 
-## Kullanım
+## Usage
 
-| Tuş | Ne yapar |
+| Key | What it does |
 |---|---|
-| **⌃⌥L** basılı tut | Sözleri ortada gösterir, bırakınca kaldırır |
-| **⌃⌥L** kısa bas | Sözleri köşede açık bırakır, tekrar basınca kapatır |
-| **J** (köşedeyken ⌃⌥J) | Bir önceki satırı seçer; seçim 4 saniye sonra şarkıya döner |
-| **K** (köşedeyken ⌃⌥K) | Seçili satırın altını çizer, tekrar basınca geri alır |
+| Hold **⌃⌥L** | Shows the lyrics in the middle of the screen, hides them when you let go |
+| Tap **⌃⌥L** | Keeps the lyrics in the corner, tap again to close them |
+| **J** (⌃⌥J while in the corner) | Selects the previous line; after 4 seconds the selection follows the song again |
+| **K** (⌃⌥K while in the corner) | Underlines the selected line, press again to undo |
 
-- Yan yana çizdiğin satırlar tek bölüm olarak saklanır.
-- Eskiden çizdiğin bir satırı başka bir dinleyişte yeniden çizersen kopya oluşmaz, sayısı artar.
-- Çizdiğin satır başka bir gün şarkıda yeniden gelince ekranın altında kısacık belirir. Günde bir kez; menüden kapatılabilir.
-- Köşedeki sözler sürüklenebilir, yerini hatırlar.
+- Lines you underline next to each other are kept as one passage.
+- If you underline an old line again on another listen, its count goes up instead of adding a copy.
+- When a line you underlined comes up in a song on another day, it appears briefly at the bottom of the screen. Once a day at most; you can turn it off in the menu.
+- You can drag the lyrics in the corner, and they remember their place.
 
-Altını çizdiklerin koleksiyon penceresinde durur. Bir satıra tıklayınca Spotify şarkıyı o satırdan çalar. Sağ tıkla not ekleyebilir, kopyalayabilir ya da silebilirsin.
+Everything you underline lives in the collection window. Click a line and Spotify plays the song from there. Right-click to add a note, copy or delete.
 
-"Mac Açılınca Başlat" menüdedir. Açmadan önce uygulamayı Uygulamalar klasörüne taşı.
+"Open at Login" is in the menu. Move the app to the Applications folder before turning it on.
 
-## Derleme
+## Building
 
-`Dize.xcodeproj` dosyasını Xcode'da açıp ⌘R'ye bas ya da:
+Open `Dize.xcodeproj` in Xcode and press ⌘R, or:
 
 ```bash
 xcodebuild -project Dize.xcodeproj -scheme Dize -configuration Release -derivedDataPath build/DerivedData build
 ```
 
-Uygulama yerel imzayla derlendiği için, yeniden derlenince macOS Spotify iznini tekrar sorabilir.
+The app is signed locally, so macOS may ask for the Spotify permission again after a rebuild.
 
-Testler: `xcodebuild test -project Dize.xcodeproj -scheme Dize -destination 'platform=macOS'`
-Gerçek LRCLIB'i de denemek için başına `TEST_RUNNER_LIVE_LYRICS=1`, ekran görüntüsü almak için `TEST_RUNNER_SNAPSHOT_DIR=/klasör` ekle.
+Tests: `xcodebuild test -project Dize.xcodeproj -scheme Dize -destination 'platform=macOS' -testLanguage en`
 
-## Veriler
+Prefix the command with `TEST_RUNNER_LIVE_LYRICS=1` to also try the real LRCLIB, or with `TEST_RUNNER_SNAPSHOT_DIR=/folder` to save screenshots.
 
-- Koleksiyon: `~/Library/Application Support/Dize/Dize.store` (yalnızca bu Mac'te)
-- Söz önbelleği: `~/Library/Caches/Dize/Lyrics`
-- Sözleri bulmak için çalan her şarkının adı, sanatçısı, albümü ve süresi [LRCLIB](https://lrclib.net)'e gönderilir. Başka bir yere veri gitmez; kapak resimleri Spotify'ın adresinden iner.
+## Languages
+
+English is the main language and Turkish is the second. Translations are in `Dize/Localizable.xcstrings`; the text of the Spotify permission prompt is in `Dize/InfoPlist.xcstrings`.
+
+## Data
+
+- Collection: `~/Library/Application Support/Dize/Dize.store` (only on this Mac)
+- Lyrics cache: `~/Library/Caches/Dize/Lyrics`
+- To find lyrics, the title, artist, album and duration of every song that plays are sent to [LRCLIB](https://lrclib.net). Nothing is sent anywhere else; cover images are downloaded from Spotify's servers.

@@ -19,24 +19,24 @@ private struct MenuContent: View {
 
     var body: some View {
         if let track = delegate.listening.track {
-            Text("\(track.title) · \(track.artist)")
+            Text(verbatim: "\(track.title) · \(track.artist)")
             Divider()
         }
         if delegate.hotKeyFailed {
-            Text("⌃⌥L başka bir uygulamada kullanılıyor")
+            Text("⌃⌥L is in use by another app")
         } else {
-            Text("Sözler için ⌃⌥L basılı tut")
+            Text("Hold ⌃⌥L for lyrics")
         }
-        Button("Koleksiyonu Aç") { delegate.showCollection() }
-        Button("Markdown Olarak Dışa Aktar…") { delegate.exportMarkdown() }
+        Button("Open Collection") { delegate.showCollection() }
+        Button("Export as Markdown…") { delegate.exportMarkdown() }
         Divider()
         if let peek = delegate.peek {
-            Toggle("Sözleri Köşede Tut", isOn: Binding(get: { peek.model.isPinned }, set: { peek.setPinned($0) }))
+            Toggle("Keep Lyrics in Corner", isOn: Binding(get: { peek.model.isPinned }, set: { peek.setPinned($0) }))
         }
-        Toggle("Çizdiğin Satır Gelince Göster", isOn: Binding(get: { delegate.showsEncounters }, set: { delegate.showsEncounters = $0 }))
-        Toggle("Mac Açılınca Başlat", isOn: Binding(get: { delegate.startsAtLogin }, set: { delegate.setStartsAtLogin($0) }))
+        Toggle("Show Underlined Lines When They Come Up", isOn: Binding(get: { delegate.showsEncounters }, set: { delegate.showsEncounters = $0 }))
+        Toggle("Open at Login", isOn: Binding(get: { delegate.startsAtLogin }, set: { delegate.setStartsAtLogin($0) }))
         Divider()
-        Button("Dize'den Çık") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit Dize") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }
 
@@ -69,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             encounters?.isEnabled = showsEncounters
         } catch {
             let alert = NSAlert(error: error)
-            alert.messageText = "Koleksiyon açılamadı"
+            alert.messageText = String(localized: "The collection couldn’t be opened")
             alert.runModal()
             return NSApp.terminate(nil)
         }
@@ -118,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let store else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
-        panel.nameFieldStringValue = "Altını çizdiklerim.md"
+        panel.nameFieldStringValue = String(localized: "My Underlines") + ".md"
         NSApp.activate()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {

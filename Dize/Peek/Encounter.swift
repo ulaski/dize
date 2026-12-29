@@ -63,12 +63,11 @@ final class EncounterController {
 
     static func message(savedAt: Date, now: Date) -> String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = Locale(identifier: "tr_TR")
         formatter.dateTimeStyle = .named
-        // Gün sayısı saate göre değil takvime göre: dün gece çizilen "dün"dür.
+        // Gün sayısı saate göre değil takvime göre: dün gece çizilen "yesterday"dir.
         let calendar = Calendar.current
         let when = formatter.localizedString(for: calendar.startOfDay(for: savedAt), relativeTo: calendar.startOfDay(for: now))
-        return "Bunu \(when) çizmiştin"
+        return String(localized: "You underlined this \(when)")
     }
 
     private func show(_ line: SavedLine) {

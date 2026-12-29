@@ -83,13 +83,13 @@ final class PeekModel {
         choose(index)
         do {
             feedback = switch try underlines.toggle(index, in: lyrics, date: now()) {
-            case .underlined(lines: 1): "Altını çizdin"
-            case .underlined(let lines): "\(lines) satırın altını çizdin"
-            case .repeated(let count): "\(count). kez altını çizdin"
-            case .undone: "Geri aldın"
+            case .underlined(lines: 1): String(localized: "Underlined")
+            case .underlined(let lines): String(localized: "\(lines) lines underlined")
+            case .repeated(let count): String(localized: "Underlined \(count) times")
+            case .undone: String(localized: "Undone")
             }
         } catch {
-            feedback = "Kaydedilemedi: \(error.localizedDescription)"
+            feedback = String(localized: "Couldn’t save: \(error.localizedDescription)")
         }
         savedKeys = underlines.savedKeys
     }
