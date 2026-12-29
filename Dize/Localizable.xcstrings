@@ -141,6 +141,16 @@
         }
       }
     },
+    "Drag to move · Click to close": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taşımak için sürükle · Kapatmak için tıkla"
+          }
+        }
+      }
+    },
     "Edit Note…": {
       "localizations": {
         "tr": {
@@ -171,12 +181,12 @@
         }
       }
     },
-    "Hold to see the lyrics, let go to hide them.\nTap to keep them in the corner.": {
+    "Hold to see the lyrics, let go to hide them.\nTap to keep them on screen, then drag them anywhere, even onto the notch.": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Basılı tut, sözler görünsün. Bırakınca kaybolur.\nKısa basarsan köşede açık kalır."
+            "value": "Basılı tut, sözler görünsün. Bırakınca kaybolur.\nKısa basarsan ekranda kalır; istediğin yere, notch’a bile sürükle."
           }
         }
       }
@@ -191,12 +201,12 @@
         }
       }
     },
-    "Keep Lyrics in Corner": {
+    "Keep Lyrics on Screen": {
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sözleri Köşede Tut"
+            "value": "Sözleri Ekranda Tut"
           }
         }
       }
@@ -347,6 +357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaydet"
+          }
+        }
+      }
+    },
+    "Show Lyrics in the Notch": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sözleri Notch’ta Göster"
           }
         }
       }

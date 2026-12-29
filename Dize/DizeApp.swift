@@ -31,7 +31,8 @@ private struct MenuContent: View {
         Button("Export as Markdown…") { delegate.exportMarkdown() }
         Divider()
         if let peek = delegate.peek {
-            Toggle("Keep Lyrics in Corner", isOn: Binding(get: { peek.model.isPinned }, set: { peek.setPinned($0) }))
+            Toggle("Keep Lyrics on Screen", isOn: Binding(get: { peek.model.isPinned }, set: { peek.setPinned($0) }))
+            Toggle("Show Lyrics in the Notch", isOn: Binding(get: { peek.model.isInNotch }, set: { peek.setInNotch($0) }))
         }
         Toggle("Show Underlined Lines When They Come Up", isOn: Binding(get: { delegate.showsEncounters }, set: { delegate.showsEncounters = $0 }))
         Toggle("Open at Login", isOn: Binding(get: { delegate.startsAtLogin }, set: { delegate.setStartsAtLogin($0) }))
@@ -65,7 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let peek = PeekController(model: PeekModel(listening: listening, store: store))
             self.peek = peek
             hotKeyFailed = !peek.start()
-            encounters = EncounterController(listening: listening, store: store) { peek.isShowing }
+            encounters = EncounterController(listening: listening, store: store, isBusy: { peek.isShowing },
+                                             showInNotch: { peek.showEncounter($0, for: $1) })
             encounters?.isEnabled = showsEncounters
         } catch {
             let alert = NSAlert(error: error)

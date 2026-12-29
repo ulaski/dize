@@ -27,7 +27,7 @@ struct PeekView: View {
             } else {
                 message
             }
-            if let track = model.listening.track { footer(track) }
+            if let track = model.listening.track { PeekFooter(model: model, track: track, artworkSize: 40) }
         }
         .padding(.horizontal, 34)
         .padding(.vertical, 28)
@@ -41,9 +41,23 @@ struct PeekView: View {
         LyricLines(model: model, lyrics: lyrics, range: model.visibleRange(count: 5, before: 3), size: 27, spacing: 16)
     }
 
-    private func footer(_ track: Track) -> some View {
+    private var message: some View {
+        Text(model.listening.status.message)
+            .font(.system(size: 22, weight: .medium, design: .serif))
+            .foregroundStyle(.white.opacity(0.9))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The song on the left, and on the right either the keys or what the last key did.
+struct PeekFooter: View {
+    let model: PeekModel
+    let track: Track
+    let artworkSize: CGFloat
+
+    var body: some View {
         HStack(spacing: 12) {
-            Artwork(url: track.artworkURL, size: 40)
+            Artwork(url: track.artworkURL, size: artworkSize)
             VStack(alignment: .leading, spacing: 2) {
                 Text(track.title).fontWeight(.medium).foregroundStyle(.white)
                 Text(track.artist)
@@ -63,14 +77,6 @@ struct PeekView: View {
         .font(.system(size: 13))
         .foregroundStyle(.white.opacity(0.7))
     }
-
-    private var message: some View {
-        Text(model.listening.status.message)
-            .font(.system(size: 22, weight: .medium, design: .serif))
-            .foregroundStyle(.white.opacity(0.9))
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
 }
 
 extension Listening.Status {
@@ -91,7 +97,7 @@ extension Listening.Status {
 }
 
 /// A soft background made from the cover's colors.
-private struct AlbumBackdrop: View {
+struct AlbumBackdrop: View {
     let palette: ArtworkPalette
 
     var body: some View {
@@ -126,11 +132,13 @@ struct PanelBackground: View {
     }
 }
 
-/// The small lyrics that stay open in the corner. Draggable, with a close button on hover.
+/// The small lyrics that stay on screen. Draggable, with a close button on hover.
 struct PinnedView: View {
     static let size = NSSize(width: 440, height: 172)
 
     let model: PeekModel
+    /// Called while dragging, with `true` when the mouse is released.
+    let drag: (Bool) -> Void
     let close: () -> Void
     @State private var isHovering = false
 
@@ -158,6 +166,8 @@ struct PinnedView: View {
         .padding(.bottom, 14)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
         .background { PanelBackground(palette: model.listening.palette, radius: 18) }
+        .contentShape(.rect)
+        .gesture(DragGesture(minimumDistance: 3).onChanged { _ in drag(false) }.onEnded { _ in drag(true) })
         .overlay(alignment: .topTrailing) {
             if isHovering {
                 Button("Close", systemImage: "xmark", action: close)
@@ -175,7 +185,7 @@ struct PinnedView: View {
     }
 }
 
-private struct LyricLines: View {
+struct LyricLines: View {
     let model: PeekModel
     let lyrics: SyncedLyrics
     let range: Range<Int>

@@ -192,6 +192,42 @@ struct PeekModelTests {
         #expect(model.selectedIndex == 3 && model.feedback == nil)
     }
 
+    @Test func notchIsWideEnoughForTheSong() {
+        func width(_ lines: [String]) -> CGFloat {
+            NotchState.lineWidth(for: SyncedLyrics(lrc: lines.enumerated().map { "[00:\(10 + $0).00] \($1)" }.joined(separator: "\n"))!)
+        }
+        let short = Array(repeating: "short", count: 20), long = String(repeating: "word ", count: 14)
+        #expect(width(short) == 320)
+        #expect(width(short + [long]) > 320 && width(short + [long]) < width(Array(repeating: long, count: 5)))
+        #expect(width([String(repeating: long, count: 4)]) == 560)
+    }
+
+    @Test func singleLineUnderlinesWhatItShows() throws {
+        let clock = Clock()
+        func make(_ position: Double) throws -> PeekModel {
+            let model = PeekModel(listening: .preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: .ready, position: position),
+                                  store: try LineStore(inMemory: true), now: { clock.now })
+            model.begin()
+            return model
+        }
+        let model = try make(16)
+        #expect(model.selectedIndex == 0)  // Just started, so the big panel means the line before.
+        model.isCompact = true
+        #expect(model.selectedIndex == 1 && model.lineIndex == 1)
+        model.selectPrevious()
+        #expect(model.lineIndex == 0)
+        model.toggleSelected()
+        clock.now += PeekModel.compactLifetime + 0.1
+        model.tick()
+        #expect(model.lineIndex == 1)
+
+        let gap = try make(23)
+        gap.isCompact = true
+        #expect(gap.lineIndex == 2 && gap.selectedIndex == 1)  // Shows ♪, underlines the last sung line.
+        gap.toggleSelected()
+        #expect(gap.lineIndex == 1 && gap.selectedIsSaved)
+    }
+
     @Test func windowFollowsSelection() throws {
         let model = PeekModel(listening: .preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: .ready, position: 31.5),
                               store: try LineStore(inMemory: true))
@@ -290,9 +326,169 @@ struct HotKeyTests {
         SendEventToEventTarget(event, GetEventDispatcherTarget())
     }
 
-    private func makePeek(held: @escaping () -> Bool) throws -> PeekController {
-        let listening = Listening.preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: .ready, position: 27)
-        return PeekController(model: PeekModel(listening: listening, store: try LineStore(inMemory: true)), isStillHeld: held)
+    /// Settings of their own, so tests never touch the real panel position.
+    private let defaults = UserDefaults(suiteName: "app.dize.DizeTests")!
+    private final class Mouse { var location = NSPoint.zero }
+    private let mouse = Mouse()
+
+    private func makePeek(inNotch: Bool = false, status: Listening.Status = .ready, held: @escaping () -> Bool) throws -> PeekController {
+        defaults.removePersistentDomain(forName: "app.dize.DizeTests")
+        defaults.set(inNotch, forKey: "lyricsInNotch")
+        let listening = Listening.preview(track: song, lyrics: SyncedLyrics(lrc: lrc), status: status, position: 27)
+        return PeekController(model: PeekModel(listening: listening, store: try LineStore(inMemory: true)), defaults: defaults,
+                              mouseLocation: { [mouse] in mouse.location }, isStillHeld: held)
+    }
+
+    private func click(_ type: NSEvent.EventType, _ panel: NSPanel, at screen: NSPoint) async throws {
+        mouse.location = screen
+        let event = try #require(NSEvent.mouseEvent(
+            with: type, location: panel.convertPoint(fromScreen: screen), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+        panel.sendEvent(event)
+        try await Task.sleep(for: .milliseconds(40))
+    }
+
+    @Test func tapHoldAndTapInNotch() async throws {
+        let peek = try makePeek(inNotch: true) { true }
+        let id = HotKey.nextID
+        #expect(peek.start())
+        defer { peek.stop() }
+        send(kEventHotKeyPressed, id: id)
+        #expect(peek.notch.state.stage == .line && !peek.panel.isVisible)
+        send(kEventHotKeyReleased, id: id)
+        #expect(peek.model.isPinned && peek.notch.state.stage == .line && !peek.pinnedPanel.isVisible)
+        #expect(peek.notch.panel.isVisible && peek.notch.panel.ignoresMouseEvents && peek.notch.handle.isVisible)
+        #expect(peek.notch.panel.frame.maxY == peek.notch.panel.screen?.frame.maxY)  // Over the menu bar.
+        send(kEventHotKeyPressed, id: id + 2)  // K
+        #expect(peek.model.selectedIsSaved)
+
+        send(kEventHotKeyPressed, id: id)
+        #expect(peek.notch.state.stage == .line)
+        try await Task.sleep(for: hold)
+        #expect(peek.notch.state.stage == .expanded)
+        send(kEventHotKeyReleased, id: id)
+        #expect(peek.notch.state.stage == .line && peek.model.isPinned)
+
+        send(kEventHotKeyPressed, id: id)
+        send(kEventHotKeyReleased, id: id)
+        #expect(peek.notch.state.stage == .closed && !peek.notch.handle.isVisible)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(!peek.notch.panel.isVisible)
+    }
+
+    @Test func holdOnlyPeeksInNotch() async throws {
+        let peek = try makePeek(inNotch: true) { true }
+        let id = HotKey.nextID
+        #expect(peek.start())
+        defer { peek.stop() }
+        send(kEventHotKeyPressed, id: id)
+        try await Task.sleep(for: hold)
+        #expect(peek.notch.state.stage == .expanded && !peek.panel.isVisible)
+        send(kEventHotKeyReleased, id: id)
+        #expect(peek.notch.state.stage == .closed && !peek.isShowing)
+    }
+
+    @Test func dragsIntoTheNotchAndOut() async throws {
+        let peek = try makePeek { true }
+        peek.setPinned(true)
+        defer { peek.stop() }
+        try await Task.sleep(for: .milliseconds(300))
+        let free = peek.pinnedPanel, start = NSPoint(x: free.frame.midX, y: free.frame.minY + 90)
+        let screen = NSScreen.containing(start), notch = screen.notch
+        try await click(.leftMouseDown, free, at: start)
+        try await click(.leftMouseDragged, free, at: NSPoint(x: start.x - 20, y: start.y + 20))
+        try await click(.leftMouseDragged, free, at: NSPoint(x: notch.midX, y: screen.frame.midY))
+        #expect(peek.notch.state.stage == .closed && peek.pinnedPanel.frame.midX != start.x)
+        try await click(.leftMouseDragged, free, at: NSPoint(x: notch.midX, y: notch.minY - 60))
+        #expect(peek.notch.state.stage == .target && !peek.model.isInNotch)
+        try await click(.leftMouseUp, free, at: NSPoint(x: notch.midX, y: notch.minY - 60))
+        #expect(peek.model.isInNotch && peek.notch.state.stage == .line && defaults.bool(forKey: "lyricsInNotch"))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!free.isVisible && peek.notch.handle.frame == notch.integral)
+
+        let handle = peek.notch.handle, grab = NSPoint(x: notch.midX, y: notch.midY)
+        try await click(.leftMouseDown, handle, at: grab)
+        try await click(.leftMouseDragged, handle, at: NSPoint(x: grab.x, y: grab.y - 10))
+        #expect(peek.model.isInNotch)  // A small tug isn't enough.
+        try await click(.leftMouseDragged, handle, at: NSPoint(x: grab.x, y: notch.minY - 40))
+        #expect(!peek.model.isInNotch && peek.notch.state.stage == .target && free.isVisible && handle.isVisible)
+        let drop = NSPoint(x: grab.x - 300, y: screen.frame.midY)
+        try await click(.leftMouseDragged, handle, at: drop)
+        #expect(peek.notch.state.stage == .closed && free.frame.contains(drop))
+        try await click(.leftMouseUp, handle, at: drop)
+        #expect(!handle.isVisible && !defaults.bool(forKey: "lyricsInNotch") && peek.model.isPinned && free.frame.contains(drop))
+    }
+
+    @Test func notchFadesUnderTheMouseAndClosesOnClick() async throws {
+        let peek = try makePeek(inNotch: true) { true }
+        mouse.location = NSPoint(x: 5, y: 5)
+        peek.setPinned(true)
+        defer { peek.stop() }
+        let notch = peek.notch.handle.frame, state = peek.notch.state
+        for (point, faded, hovering) in [(NSPoint(x: notch.midX, y: notch.minY - 20), true, false),
+                                         (NSPoint(x: notch.minX - 30, y: notch.midY), true, false),  // Over the menu bar.
+                                         (NSPoint(x: notch.midX, y: notch.midY), false, true),
+                                         (NSPoint(x: notch.midX, y: notch.minY - 200), false, false)] {
+            mouse.location = point
+            try await Task.sleep(for: .milliseconds(250))
+            #expect(state.isFaded == faded && state.isHovering == hovering)
+        }
+        try await click(.leftMouseDown, peek.notch.handle, at: NSPoint(x: notch.midX, y: notch.midY))
+        try await click(.leftMouseUp, peek.notch.handle, at: NSPoint(x: notch.midX, y: notch.midY))
+        #expect(!peek.model.isPinned && state.stage == .closed)
+    }
+
+    @Test func messagesLeaveTheNotch() async throws {
+        let peek = try makePeek(inNotch: true, status: .silent) { true }
+        mouse.location = NSPoint(x: 5, y: 5)
+        peek.messageLifetime = 0.3
+        peek.setPinned(true)
+        defer { peek.stop() }
+        #expect(peek.notch.state.stage == .line)
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(peek.notch.state.stage == .closed && peek.model.isPinned && peek.notch.handle.isVisible)
+        mouse.location = NSPoint(x: peek.notch.handle.frame.midX, y: peek.notch.handle.frame.midY)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(peek.notch.state.stage == .line)
+    }
+
+    @Test func encounterComesOutOfTheNotch() async throws {
+        let card = EncounterCard(lines: ["Birinci satır"], message: "You underlined this yesterday")
+        let free = try makePeek { true }
+        #expect(!free.showEncounter(card, for: 0.2))
+        let peek = try makePeek(inNotch: true) { true }
+        defer { peek.stop() }
+        #expect(peek.showEncounter(card, for: 0.2) && peek.notch.state.stage == .encounter && !peek.notch.handle.isVisible)
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(peek.notch.state.stage == .closed)
+    }
+
+    @Test func pinnedPanelIsDraggedRememberedAndClosed() async throws {
+        let peek = try makePeek { true }
+        peek.setPinned(true)
+        defer { peek.stop() }
+        let panel = peek.pinnedPanel, start = panel.frame.origin
+        #expect(panel.contentView?.acceptsFirstMouse(for: nil) == true)
+        try await Task.sleep(for: .milliseconds(300))
+
+        let grab = NSPoint(x: start.x + 200, y: start.y + 90)
+        try await click(.leftMouseDown, panel, at: grab)
+        for step in 1...6 { try await click(.leftMouseDragged, panel, at: NSPoint(x: grab.x - 50 * Double(step), y: grab.y + 30 * Double(step))) }
+        try await click(.leftMouseUp, panel, at: NSPoint(x: grab.x - 300, y: grab.y + 180))
+        let moved = panel.frame.origin
+        #expect(abs(moved.x - (start.x - 300)) <= 50 && abs(moved.y - (start.y + 180)) <= 30 && moved != start)
+
+        peek.setPinned(false)
+        try await Task.sleep(for: .milliseconds(300))
+        peek.setPinned(true)
+        #expect(panel.frame.origin == moved)
+        try await Task.sleep(for: .milliseconds(300))
+
+        // Dragged far off screen it stops at the edge.
+        try await click(.leftMouseDown, panel, at: NSPoint(x: moved.x + 200, y: moved.y + 90))
+        for x in [100.0, 20, 1] { try await click(.leftMouseDragged, panel, at: NSPoint(x: x, y: moved.y + 90)) }
+        try await click(.leftMouseUp, panel, at: NSPoint(x: 1, y: moved.y + 90))
+        #expect(NSScreen.screens.contains { $0.visibleFrame.contains(panel.frame) })
     }
 
     private let hold = Duration.seconds(PeekController.tapLimit + 0.1)
@@ -374,8 +570,8 @@ struct Snapshots {
             let model = PeekModel(listening: .preview(track: song, lyrics: lyrics, status: .ready, position: 27, palette: ArtworkPalette(image: cover)), store: store)
             model.begin()
             try write(PeekView(model: model), "peek-\(name)", 740, 440)
-            try write(PinnedView(model: model) {}, "pinned-\(name)", 440, 172)
-            try write(EncounterView(lines: ["Birinci satır", "İkinci satır"], message: EncounterController.message(savedAt: monthAgo, now: .now), palette: ArtworkPalette(image: cover)), "encounter-\(name)", 440, 200)
+            try write(PinnedView(model: model, drag: { _ in }) {}, "pinned-\(name)", 440, 172)
+            try write(EncounterView(card: EncounterCard(lines: ["Birinci satır", "İkinci satır"], message: EncounterController.message(savedAt: monthAgo, now: .now)), palette: ArtworkPalette(image: cover)), "encounter-\(name)", 440, 200)
         }
         let missing = PeekModel(listening: .preview(track: song, lyrics: nil, status: .noSyncedLyrics, position: 0), store: store)
         try write(PeekView(model: missing).background(.indigo.gradient), "peek-missing", 740, 440)
@@ -386,6 +582,64 @@ struct Snapshots {
         let collection = CollectionView(listening: peek.listening).modelContainer(store.container)
         try write(collection, "collection", 720, 420)
         try write(collection.environment(\.colorScheme, .dark), "collection-dark", 720, 420, dark: true)
+    }
+
+    /// Writes the notch in every state, and frame by frame how it grows.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] != nil))
+    func renderNotch() throws {
+        let words = "[00:01.00] nobody knew the hour\n[00:05.00] we left the window open\n[00:10.00] and the whole street came in\n[00:15.00] singing something slow\n[00:20.00]\n[00:25.00] and every single light along the water started humming with the band"
+        let image = NSImage(size: NSSize(width: 60, height: 60), flipped: false) { rect in
+            NSGradient(colors: [.systemTeal, .systemOrange, .systemRed])!.draw(in: rect, angle: 20)
+            return true
+        }
+        let palette = ArtworkPalette(image: try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil)))
+        let far = NSScreen.screens[0]
+        func make(_ position: Double, _ status: Listening.Status = .ready) throws -> (PeekModel, NotchPresenter) {
+            let lyrics = SyncedLyrics(lrc: words)!
+            let model = PeekModel(listening: .preview(track: song, lyrics: lyrics, status: status, position: position, palette: palette), store: try LineStore(inMemory: true))
+            model.begin()
+            let notch = NotchPresenter(model: model)
+            notch.state.lineWidth = NotchState.lineWidth(for: lyrics)
+            notch.prepare()
+            return (model, notch)
+        }
+        func shoot(_ notch: NotchPresenter, _ name: String, after delay: Double = 0.6) throws {
+            RunLoop.main.run(until: .now + delay)
+            try save(try #require(notch.panel.contentView), "notch-\(name)")
+        }
+        let (model, notch) = try make(11.5)
+        model.isCompact = true
+        notch.show(.line, withHandle: false, on: far)
+        for frame in 0..<4 { try shoot(notch, "open-\(frame)", after: 0.07) }
+        try shoot(notch, "line")
+        model.selectPrevious()
+        for frame in 0..<4 { try shoot(notch, "change-\(frame)", after: 0.06) }
+        model.toggleSelected()
+        try shoot(notch, "saved")
+        notch.state.isHovering = true
+        try shoot(notch, "hover")
+        notch.state.isHovering = false
+        model.isCompact = false
+        notch.show(.expanded, withHandle: false, on: far)
+        for frame in 0..<4 { try shoot(notch, "grow-\(frame)", after: 0.07) }
+        try shoot(notch, "expanded")
+        notch.show(.target, withHandle: false, on: far)
+        try shoot(notch, "target")
+        notch.state.encounter = EncounterCard(lines: ["we left the window open", "and the whole street came in"], message: "You underlined this yesterday")
+        notch.show(.encounter, withHandle: false, on: far)
+        try shoot(notch, "encounter", after: 1.4)
+        notch.panel.orderOut(nil)
+        let (long, longNotch) = try make(26)
+        long.isCompact = true
+        longNotch.show(.line, withHandle: false, on: far)
+        try shoot(longNotch, "long")
+        longNotch.panel.orderOut(nil)
+        let (_, silent) = try make(0, .needsPermission)
+        silent.show(.line, withHandle: false, on: far)
+        try shoot(silent, "message")
+        silent.show(.expanded, withHandle: false, on: far)
+        try shoot(silent, "message-expanded")
+        silent.panel.orderOut(nil)
     }
 
     /// Writes frame by frame how the stroke glides between lines when the selection changes.

@@ -8,6 +8,7 @@ final class EncounterController {
     private let listening: Listening
     private let store: LineStore
     private let isBusy: () -> Bool
+    private let showInNotch: (EncounterCard, TimeInterval) -> Bool
     private var waiting: Task<Void, Never>?
     private var isVerifying = false
     private var lastShown: [PersistentIdentifier: Date] = [:]
@@ -15,10 +16,11 @@ final class EncounterController {
 
     var isEnabled = true { didSet { reschedule() } }
 
-    init(listening: Listening, store: LineStore, isBusy: @escaping () -> Bool) {
+    init(listening: Listening, store: LineStore, isBusy: @escaping () -> Bool, showInNotch: @escaping (EncounterCard, TimeInterval) -> Bool) {
         self.listening = listening
         self.store = store
         self.isBusy = isBusy
+        self.showInNotch = showInNotch
         listening.didRefresh = { [weak self] in self?.reschedule() }
     }
 
@@ -71,7 +73,10 @@ final class EncounterController {
     }
 
     private func show(_ line: SavedLine) {
-        let view = EncounterView(lines: line.lines, message: Self.message(savedAt: line.firstSavedAt, now: .now), palette: listening.palette)
+        let card = EncounterCard(lines: line.lines, message: Self.message(savedAt: line.firstSavedAt, now: .now))
+        let duration = 4 + Double(min(line.lines.count, 3))
+        if showInNotch(card, duration) { return }
+        let view = EncounterView(card: card, palette: listening.palette)
         let size = NSHostingController(rootView: view).sizeThatFits(in: NSSize(width: 640, height: 400))
         let panel = NSPanel.overlay(size: size, content: view)
         panel.ignoresMouseEvents = true
@@ -81,24 +86,24 @@ final class EncounterController {
         self.panel = panel
         panel.fadeIn(0.35)
         Task {
-            try? await Task.sleep(for: .seconds(4 + Double(min(line.lines.count, 3))))
+            try? await Task.sleep(for: .seconds(duration))
             panel.fadeOut(0.5)
         }
     }
 }
 
-struct EncounterView: View {
-    let lines: [String]
-    let message: String
-    let palette: ArtworkPalette?
+/// The lines, underlined as they appear, and when that was.
+struct EncounterText: View {
+    let card: EncounterCard
+    let size: CGFloat
     @State private var isDrawn = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(Array(lines.prefix(3).enumerated()), id: \.offset) { _, line in
+            ForEach(Array(card.lines.prefix(3).enumerated()), id: \.offset) { _, line in
                 Text(line)
-                    .font(.system(size: 21, weight: .semibold, design: .serif))
+                    .font(.system(size: size, weight: .semibold, design: .serif))
                     .foregroundStyle(.white)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -108,14 +113,23 @@ struct EncounterView: View {
                             .frame(height: 6).offset(y: 5)
                     }
             }
-            Text(message).font(.system(size: 13)).foregroundStyle(.white.opacity(0.7))
+            Text(card.message).font(.system(size: 13)).foregroundStyle(.white.opacity(0.7))
         }
+        .onAppear { withAnimation(.easeOut(duration: 0.7).delay(0.35)) { isDrawn = true } }
+    }
+}
+
+struct EncounterView: View {
+    let card: EncounterCard
+    let palette: ArtworkPalette?
+
+    var body: some View {
+        EncounterText(card: card, size: 21)
         .padding(.horizontal, 26)
         .padding(.vertical, 20)
         .frame(maxWidth: 640, alignment: .leading)
         .fixedSize()
         .background { PanelBackground(palette: palette, radius: 20) }
         .environment(\.colorScheme, .dark)
-        .onAppear { withAnimation(.easeOut(duration: 0.7).delay(0.35)) { isDrawn = true } }
     }
 }

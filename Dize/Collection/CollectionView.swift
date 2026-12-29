@@ -180,7 +180,7 @@ struct CollectionEmptyView: View {
                 .padding(.bottom, 6)
             Text("While a song is playing in Spotify:").foregroundStyle(.secondary)
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 12) {
-                GridRow { HStack(spacing: 4) { KeyCap("⌃"); KeyCap("⌥"); KeyCap("L") }; Text("Hold to see the lyrics, let go to hide them.\nTap to keep them in the corner.") }
+                GridRow { HStack(spacing: 4) { KeyCap("⌃"); KeyCap("⌥"); KeyCap("L") }; Text("Hold to see the lyrics, let go to hide them.\nTap to keep them on screen, then drag them anywhere, even onto the notch.") }
                 GridRow { KeyCap("J"); Text("Go back a line while the lyrics are open.") }
                 GridRow { KeyCap("K"); Text("Underline the selected line, press again to undo.\nLines next to each other become one passage.") }
             }

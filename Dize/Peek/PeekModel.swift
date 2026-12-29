@@ -5,22 +5,29 @@ import Observation
 @Observable
 final class PeekModel {
     let listening: Listening
-    /// The lyrics are staying open in the corner.
+    /// The lyrics are staying on screen.
     var isPinned = false
+    /// The lyrics live in the notch instead of floating freely.
+    var isInNotch = false
+    /// Only one line is visible, so the line you see is the line you underline.
+    var isCompact = false
 
     private(set) var currentIndex: Int?
     private(set) var savedKeys: Set<String> = []
     private(set) var feedback: String?
+    private(set) var saveFailed = false
     private var targetIndex: Int?
     private var chosenIndex: Int?
 
     @ObservationIgnored private let store: LineStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var underlines: Underlines?
-    @ObservationIgnored private var lastAction = Date.distantPast
+    @ObservationIgnored private var releaseAt = Date.distantPast
 
     /// A line selected with J is released after this long, and the selection follows the song again.
     static let selectionLifetime: TimeInterval = 4
+    /// Shorter after underlining in the notch, where the only line must catch up with the song.
+    static let compactLifetime: TimeInterval = 2
 
     init(listening: Listening, store: LineStore, now: @escaping () -> Date = { .now }) {
         self.listening = listening
@@ -29,7 +36,19 @@ final class PeekModel {
     }
 
     /// The line selected with J, or the line that just passed if none was.
-    var selectedIndex: Int? { chosenIndex ?? targetIndex }
+    var selectedIndex: Int? {
+        if let chosenIndex { return chosenIndex }
+        if isCompact, let currentIndex, let lines = listening.lyrics?.lines, lines.indices.contains(currentIndex), !lines[currentIndex].isBlank {
+            return currentIndex
+        }
+        return targetIndex
+    }
+
+    /// The line to show when there is room for only one.
+    var lineIndex: Int? {
+        guard let index = chosenIndex ?? currentIndex, listening.lyrics?.lines.indices.contains(index) == true else { return nil }
+        return index
+    }
 
     var selectedIsSaved: Bool {
         guard let index = selectedIndex, let lines = listening.lyrics?.lines, lines.indices.contains(index) else { return false }
@@ -59,7 +78,7 @@ final class PeekModel {
             chosenIndex = nil
             feedback = nil
         }
-        if now().timeIntervalSince(lastAction) > Self.selectionLifetime {
+        if now() > releaseAt {
             if chosenIndex != nil { chosenIndex = nil }
             if feedback != nil { feedback = nil }
         }
@@ -73,14 +92,15 @@ final class PeekModel {
     func selectPrevious() {
         guard let lyrics = listening.lyrics, let selected = selectedIndex,
               let previous = lyrics.filledIndex(before: selected) else { return }
-        choose(previous)
+        choose(previous, for: Self.selectionLifetime)
         feedback = nil
     }
 
     func toggleSelected() {
         guard let lyrics = listening.lyrics, let underlines, let index = selectedIndex else { return }
         // Keep the selection here so that J then moves exactly one line up.
-        choose(index)
+        choose(index, for: isCompact ? Self.compactLifetime : Self.selectionLifetime)
+        saveFailed = false
         do {
             feedback = switch try underlines.toggle(index, in: lyrics, date: now()) {
             case .underlined(lines: 1): String(localized: "Underlined")
@@ -89,6 +109,7 @@ final class PeekModel {
             case .undone: String(localized: "Undone")
             }
         } catch {
+            saveFailed = true
             feedback = String(localized: "Couldn’t save: \(error.localizedDescription)")
         }
         savedKeys = underlines.savedKeys
@@ -98,8 +119,8 @@ final class PeekModel {
         !line.isBlank && savedKeys.contains(LineStore.key(line.text))
     }
 
-    private func choose(_ index: Int) {
+    private func choose(_ index: Int, for lifetime: TimeInterval) {
         chosenIndex = index
-        lastAction = now()
+        releaseAt = now() + lifetime
     }
 }
