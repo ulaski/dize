@@ -6,7 +6,7 @@
 
 **Lyrics for Spotify, in your Mac's notch.**
 
-Follow the song without leaving what you're doing, underline the lines you love,<br>and play them again whenever you like.
+Hold a key to read along. Press K to underline a line you love.
 
 [![Tests](https://github.com/ulaski/dize/actions/workflows/test.yml/badge.svg)](https://github.com/ulaski/dize/actions/workflows/test.yml)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%2B-blue.svg)](LICENSE)
@@ -20,18 +20,19 @@ Follow the song without leaving what you're doing, underline the lines you love,
 </p>
 
 > [!NOTE]
-> This is an early version without a ready-made download: you [build it yourself](#building) with Xcode, which is free. To hear when there is a download, choose Watch › Custom › Releases at the top of this page.
+> This is an early version and there is no download yet. You [build it yourself](#building) with Xcode, which is free. If you'd rather wait, choose Watch › Custom › Releases at the top of this page and GitHub will tell you when there is one.
 
 ### Why "Dize"?
 
-*Dize* is Turkish for a single line of verse, and that is what the app is about: the one line being sung right now, and the ones worth keeping. *(Pronounced dee-ZEH.)*
+*Dize* is Turkish for a line of verse. The app shows you each one as it's sung and keeps the ones you underline. *(Pronounced dee-ZEH.)*
 
 ## What it does
 
-- **Stays out of the way.** Hold a key to peek at the lyrics, or tap it to keep them on screen. It's a small menu bar app without a Dock icon.
-- **Lives in the notch, or anywhere else.** Drag the lyrics to the notch and they become part of it. Drag them out and they float. No notch? The same shape hangs from the top edge of the screen.
-- **Remembers the lines you underline.** They collect in a window of their own, with the song, your notes and a way to play from that exact line.
-- **Brings them back.** When a line you once underlined comes up on another day, Dize tells you: "You underlined this 3 months ago."
+- Shows the lyrics while you hold a key, or keeps them on screen if you tap it
+- Puts them in the notch, or in a small panel you can drag anywhere. On a screen without a notch, the same shape hangs from the top edge.
+- Collects the lines you underline in a window of their own, with the song and your notes. Click a line to play the song from there.
+- Tells you when a line you once underlined comes up on another day: "You underlined this 3 months ago."
+- Sits in the menu bar, without a Dock icon
 
 <p align="center">
   <img src="docs/collection.png" width="720" alt="The collection window with underlined lines from several songs">
@@ -42,7 +43,7 @@ Follow the song without leaving what you're doing, underline the lines you love,
 You need:
 
 - macOS 15.6 or later. The app itself runs on macOS 15.0 and up.
-- Xcode 26 or later. The newest one asks for macOS 26.6; on an older system, get Xcode 26.3 from [Apple's downloads page](https://developer.apple.com/download/all/), which asks you to sign in with a free Apple Account.
+- Xcode 26 or later. The newest one needs macOS 26.6. On an older system, get Xcode 26.3 from [Apple's downloads page](https://developer.apple.com/download/all/), where you sign in with a free Apple Account.
 - The Spotify desktop app.
 
 ```bash
@@ -53,22 +54,24 @@ cp -R build/DerivedData/Build/Products/Release/Dize.app /Applications/
 open /Applications/Dize.app
 ```
 
-You don't need an Apple developer account. Once Spotify is open, macOS asks whether Dize may control it; without that it can't see what is playing.
+You don't need an Apple developer account. Once Spotify is open, macOS asks whether Dize may control it. Say yes, or Dize can't see what is playing.
 
-**To update,** quit Dize, delete it from Applications, run `git pull` and repeat the last three commands. macOS may ask about Spotify again, because the app is signed on your own Mac. **To remove it,** delete the app and the folders listed under [Privacy](#privacy), and run `defaults delete app.dize.Dize` to clear its settings.
+To update, quit Dize, delete it from Applications, run `git pull` and repeat the last three commands. macOS may ask about Spotify again, because the app is signed on your own Mac.
+
+To remove Dize, delete the app and the folders listed under [Privacy](#privacy), and run `defaults delete app.dize.Dize` to clear its settings.
 
 ## Usage
 
-Dize's menu, including Quit, is behind its icon in the menu bar. Opening the app shows your collection, and until you underline your first line, the keys.
+Click Dize's icon in the menu bar for its menu, which is also where you quit. Opening the app shows your collection. Until you underline your first line, it shows the keys instead.
 
 | Key | What it does |
 |---|---|
 | Hold **⌃⌥L** (Control-Option-L) | Shows the lyrics, hides them when you let go |
 | Tap **⌃⌥L** | Keeps the lyrics on screen, tap again to close them |
-| **J** while holding, **⌃⌥J** while they stay on screen | Selects the previous line; after 4 seconds the selection follows the song again |
+| **J** while holding, **⌃⌥J** while they stay on screen | Selects the previous line. After 4 seconds the selection follows the song again. |
 | **K** while holding, **⌃⌥K** while they stay on screen | Underlines the selected line, press again to undo |
 
-If ⌃⌥L doesn't suit you, choose "Change Shortcut…" in the menu. J and K follow along with its modifiers.
+If ⌃⌥L doesn't suit you, choose "Change Shortcut…" in the menu. J and K then use the new shortcut's modifiers.
 
 - Lines next to each other that you underline in one listen are kept as one passage.
 - If you underline an old line again on another listen, its count goes up instead of adding a copy.
@@ -78,12 +81,9 @@ If ⌃⌥L doesn't suit you, choose "Change Shortcut…" in the menu. J and K fo
 
 ### Where the lyrics live
 
-The key decides how much you see; dragging decides where.
+At first they float. A tap opens a small panel that you can drag anywhere, and it remembers its place. Holding the key shows a bigger one in the middle of the screen.
 
-- **Free:** a small panel you can drag anywhere. It remembers its place. Holding the key shows the big panel in the middle of the screen.
-- **In the notch:** drag the panel to the notch, or choose "Show Lyrics in the Notch" in the menu. A tap shows a single line under the notch, holding the key makes the notch grow. Pull the notch down to take the lyrics out again, or click it to close them.
-
-In the notch, the lyrics fade under the mouse and let clicks through to whatever is below.
+To move them into the notch, drag the small panel onto it or choose "Show Lyrics in the Notch" in the menu. A tap then shows a single line under the notch, and holding the key makes the notch grow. The lyrics fade under the mouse and let clicks through to whatever is below. Click the notch to close them, or pull it down to take them out again.
 
 ## Privacy
 
@@ -95,13 +95,13 @@ In the notch, the lyrics fade under the mouse and let clicks through to whatever
 
 ## Good to know
 
-- **Lyrics** come from LRCLIB, a community database, so some songs are missing or slightly off. Dize ships no lyrics of its own; they belong to their rights holders.
-- **Dize is free software, but Spotify is not,** and Dize does nothing without it. LRCLIB's server is [open source](https://github.com/tranxuanthang/lrclib). Dize is not affiliated with either. Spotify is a trademark of Spotify AB.
-- **A few private macOS functions** keep the notch still while you swipe between desktops, because macOS offers no public way. If Apple removes them, the notch will vanish for a moment during swipes and the rest should keep working. See [`NotchSpace.swift`](Dize/Peek/NotchSpace.swift).
+- Lyrics come from LRCLIB, a community database, so some songs are missing or slightly off. Dize ships no lyrics of its own. They belong to their rights holders.
+- Dize is free software. Spotify is not, and Dize does nothing without it. LRCLIB's server is [open source](https://github.com/tranxuanthang/lrclib). Dize is not affiliated with either. Spotify is a trademark of Spotify AB.
+- macOS has no public way to keep the notch still while you swipe between desktops, so Dize uses a few private functions for that. If Apple removes them, the notch will vanish for a moment during swipes and the rest should keep working. See [`NotchSpace.swift`](Dize/Peek/NotchSpace.swift).
 
 ## Contributing
 
-Something wrong, or an idea? [Open an issue](https://github.com/ulaski/dize/issues). To fix something or add a language, see [CONTRIBUTING.md](CONTRIBUTING.md). Dize speaks English and Turkish so far.
+Report problems and ideas in the [issues](https://github.com/ulaski/dize/issues). To fix something or add a language, see [CONTRIBUTING.md](CONTRIBUTING.md). Dize speaks English and Turkish so far.
 
 ## License
 
